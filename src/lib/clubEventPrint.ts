@@ -487,7 +487,31 @@ function lyricsPage(event: ClubEvent, song: PrintSong): string {
   )
 }
 
-export function programmeHtml(event: ClubEvent, ctx: PrintContext): string {
+/**
+ * Page 1's two-column text, in points: the preview tries these in turn until the page fits
+ * (normal content stays at the first; only very long content gets smaller type).
+ */
+export const PROGRAMME_FIT_STEPS = [8.5, 8, 7.5, 7] as const
+
+/** The data-fit labels on page 1 that a smaller step can fix. */
+export const PROGRAMME_PAGE1_FITS = ['The programme page', "The programme's two columns"]
+
+export interface DocumentOptions {
+  /** Page 1's two-column text size (one of PROGRAMME_FIT_STEPS). */
+  programmeFlowPt?: number
+}
+
+/** The theme as the page title: long themes get smaller type so the header band stays compact. */
+function themeTitlePt(theme: string): number {
+  const n = theme.trim().length
+  if (n <= 40) return 23
+  if (n <= 70) return 19
+  if (n <= 100) return 16.5
+  return 15
+}
+
+export function programmeHtml(event: ClubEvent, ctx: PrintContext, opts: DocumentOptions = {}): string {
+  const flowPt = opts.programmeFlowPt ?? PROGRAMME_FIT_STEPS[0]
   const c = event.content
   const rows = timeline(c)
   const sh = c.shadowing
@@ -495,7 +519,7 @@ export function programmeHtml(event: ClubEvent, ctx: PrintContext): string {
 
   const first = programmeFrame(
     'The programme page',
-    `<header class="band">${DECO_FAN}<p class="kicker">Avalon English Club</p><h1>${esc(event.theme || 'Club session')}</h1><p class="date">${esc(longDate(event.eventDate))}</p></header>
+    `<header class="band">${DECO_FAN}<p class="kicker">Avalon English Club</p><h1 style="font-size:${themeTitlePt(event.theme)}pt">${esc(event.theme || 'Club session')}</h1><p class="date">${esc(longDate(event.eventDate))}</p></header>
     <div class="timeline">${rows
       .map((r) => `<div class="${r.id === 'networking' ? 'net' : ''}"><span class="t">${esc(r.start)}</span><span>${r.number !== null ? `${r.number}. ` : ''}${esc(r.title)}</span></div>`)
       .join('')}</div>
@@ -506,7 +530,7 @@ export function programmeHtml(event: ClubEvent, ctx: PrintContext): string {
       <p><span class="k">Minimal pairs</span> ${esc(sh.pairs.map((p) => `${p.a} – ${p.b}`).join(' · '))}</p>
       <p><span class="k">Tongue twister</span> <span class="twister">${esc(sh.twister)}</span></p></div>
       <div class="qr">${ctx.practiceQr}<p>Practise at home</p></div></div>
-    <div class="flow" data-fit="The programme's two columns">
+    <div class="flow" style="font-size:${flowPt}pt" data-fit="The programme's two columns">
       <div class="card vocab"><h2>Words and phrases</h2>${c.topic.vocab.map((v) => `<p><b>${esc(v.term)}</b> – ${esc(v.meaning)}</p>`).join('')}</div>
       <div class="card"><h2>Situations</h2>${situationTitles.length ? `<ol>${situationTitles.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>` : '<p class="empty">—</p>'}</div>
       <div class="card"><h2>Let’s talk</h2>${questions(c.conversation.questions.slice(0, PROGRAMME_QUESTIONS_MAX), false)}</div>
@@ -615,8 +639,8 @@ export function cardPageCount(situations: number): number {
   return Math.max(1, Math.ceil(situations / 3)) * 2
 }
 
-export function documentHtml(kind: ClubDocument, event: ClubEvent, ctx: PrintContext): string {
+export function documentHtml(kind: ClubDocument, event: ClubEvent, ctx: PrintContext, opts: DocumentOptions = {}): string {
   if (kind === 'host') return hostScriptHtml(event, ctx)
-  if (kind === 'programme') return programmeHtml(event, ctx)
+  if (kind === 'programme') return programmeHtml(event, ctx, opts)
   return situationCardsHtml(event, ctx)
 }
