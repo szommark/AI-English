@@ -8,7 +8,7 @@ import { logModelUsage } from './_lib/usageLog.js'
 import { recordFeedbackToPersonalization } from './_lib/personalization.js'
 import { awardXp } from './_lib/gamification.js'
 import { SCENARIO_MIN_TURNS_FOR_XP } from '../src/lib/gamification/constants.js'
-import { getScenario } from '../src/data/scenarios.js'
+import { resolveScenario } from './_lib/scenarioResolver.js'
 import type { ChatMessage } from '../src/lib/types.js'
 
 const MAX_USER_TURNS = 6
@@ -35,7 +35,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const body = req.body as ChatRequestBody
-  const scenario = getScenario(body.scenarioId)
+  // A static scenario, or a published club conversation with its server-built system prompt
+  // (the client only ever sends the id).
+  const scenario = await resolveScenario(body?.scenarioId)
   if (!scenario) {
     res.status(400).json({ error: 'Unknown scenario' })
     return

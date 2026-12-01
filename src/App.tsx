@@ -63,6 +63,10 @@ const BlogPage = lazy(() => import('./pages/BlogPage'))
 const BlogPostPage = lazy(() => import('./pages/BlogPostPage'))
 const AdminBlogPage = lazy(() => import('./pages/AdminBlogPage'))
 const AdminBlogEditorPage = lazy(() => import('./pages/AdminBlogEditorPage'))
+// Lazy: admin-only club event editor (carries the scenario and Sound Bank data).
+const AdminClubEventsPage = lazy(() => import('./pages/AdminClubEventsPage'))
+const AdminClubEventEditorPage = lazy(() => import('./pages/AdminClubEventEditorPage'))
+const ClubPracticePage = lazy(() => import('./pages/ClubPracticePage'))
 const MyCoursesPage = lazy(() => import('./pages/MyCoursesPage'))
 const MyCoursePage = lazy(() => import('./pages/MyCoursePage'))
 const CoursePlayerPage = lazy(() => import('./pages/CoursePlayerPage'))
@@ -270,6 +274,17 @@ function AppRoutes() {
       <Route path="/mission" element={<MissionPage />} />
       {/* Public: the club is advertised to signed-out visitors (home banner, posters). */}
       <Route path="/club" element={<ClubPage />} />
+      {/* A club event's shadowing practice (QR on the host script and programme): signed in, published events only. */}
+      <Route
+        path="/club/events/:eventId/practice"
+        element={
+          <ProtectedRoute>
+            <Suspense fallback={<div className="flex items-center justify-center py-24 text-slate-400">Loading...</div>}>
+              <ClubPracticePage />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
       {/* Not protected: the reset email's link signs the user in here, and an expired link must still render. */}
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       {/* Public legal pages: linked from the footer and the sign-up form. */}
@@ -609,6 +624,26 @@ function AppRoutes() {
         element={
           <RoleProtectedRoute role="admin">
             <AdminFeedbackPage />
+          </RoleProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/club-events"
+        element={
+          <RoleProtectedRoute role="admin">
+            <Suspense fallback={<div className="flex items-center justify-center py-24 text-slate-400">Loading...</div>}>
+              <AdminClubEventsPage />
+            </Suspense>
+          </RoleProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/club-events/:eventId"
+        element={
+          <RoleProtectedRoute role="admin">
+            <Suspense fallback={<div className="flex items-center justify-center py-24 text-slate-400">Loading...</div>}>
+              <AdminClubEventEditorPage />
+            </Suspense>
           </RoleProtectedRoute>
         }
       />

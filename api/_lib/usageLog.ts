@@ -18,6 +18,7 @@ export type LlmCallType =
   | 'course_fix'
   | 'course_roleplay'
   | 'course_check'
+  | 'club_event_draft'
 
 /**
  * Records one LLM call in groq_usage_log (name is historical — it holds Groq and Gemini),

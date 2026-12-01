@@ -77,7 +77,16 @@ export interface ClubCopy {
   scheduleTitle: string
   scheduleIntro: string
   linkLabels: Record<ClubLinkId, string>
+  /**
+   * The six numbered parts of the 60-minute session, in order (the single source of truth is
+   * the club event editor's programme: Shadowing, Opening round, Topic work and situational
+   * English, Conversation, Panel, Song). Minutes are the defaults for about 12 people.
+   */
   blocks: ClubBlock[]
+  /** Small heading over the networking block, which follows the session and is not numbered. */
+  networkingLabel: string
+  /** After part 6, outside the 60 minutes. */
+  networking: ClubBlock
   mailSubject: string
   /** Pre-filled email body (sign-up without an account). */
   mailBody: string
@@ -139,53 +148,48 @@ const hu: ClubCopy = {
   blocks: [
     {
       minutes: 10,
-      title: 'Az Avalon platform és a klub bemutatása',
-      text: 'Röviden arról, hogyan épül fel a klub, és hogyan segít a platform a két alkalom között.',
-      links: [],
-    },
-    {
-      minutes: 15,
-      title: 'Bemelegítés, kiejtés és páros bemutatkozások',
-      text: 'Ráhangolódás a témára, néhány kulcsszó kiejtése, majd párban bemutatkozunk egymásnak.',
+      title: 'Shadowing',
+      text: 'Egy kiválasztott hangra hangolódunk: öt percig az alkalmazással, aztán öt percig együtt a csoporttal, szavakkal, minimálpárokkal és egy nyelvtörővel.',
       links: ['pronunciation'],
     },
     {
-      minutes: 10,
-      title: 'Témafeldolgozás párban vagy kiscsoportban',
-      text: 'A téma szókincse és a hozzá illő nyelvtan közös feldolgozása.',
-      links: ['vocabulary'],
+      minutes: 6,
+      title: 'Nyitókör: beszélgetés kezdeményezése',
+      text: 'Rövid beszélgetőkör arról, hogyan kezdjünk beszélgetést. Új és régi tagoknak egyaránt szól: aki új, bemutatkozik, aki már ismerős, ott folytatja, ahol legutóbb abbahagytuk.',
+      links: ['tutorBot'],
+    },
+    {
+      minutes: 12,
+      title: 'Témafeldolgozás és szituációs angol',
+      text: 'A nap kulcsszavai és kifejezései, majd rövid párbeszédek párban, hétköznapi helyzetekből.',
+      links: ['vocabulary', 'grammar', 'scenarios'],
     },
     {
       minutes: 10,
-      title: 'Szituációs gyakorlás párban vagy a csoport előtt',
-      text: 'Valós helyzetek eljátszása, például rendelés, panasz vagy ajánlás kérése.',
-      links: ['scenarios', 'tutorBot'],
+      title: 'Beszélgetés a témáról',
+      text: 'Kettesben vagy kiscsoportban beszélgetünk a témáról, a könnyű, személyes kérdésektől a véleményekig.',
+      links: ['tutorBot'],
     },
     {
-      minutes: 15,
-      title: 'Panel a témához illően',
-      text: 'Néhány résztvevő a többiek előtt beszélget a témáról, a többiek kérdezhetnek.',
+      minutes: 13,
+      title: 'Panelbeszélgetés',
+      text: 'Tágabb szemszögből nézünk a témára: néhány résztvevő a csoport előtt beszélget róla, aztán a közönség kérdez.',
       links: ['speaking'],
     },
     {
-      minutes: 10,
-      title: 'Dalszöveges gap fill',
-      text: 'Egy témába illő dal hiányzó szavainak kiegészítése hallás után.',
+      minutes: 9,
+      title: 'Dal',
+      text: 'Egy témába illő dal: a hiányzó szavak kiegészítése hallás után, és egy rövid beszélgetés a dalról.',
       links: ['lyrics'],
     },
-    {
-      minutes: 20,
-      title: 'Szabad networking',
-      text: 'Kötetlen beszélgetés angolul, ismerkedés a többi résztvevővel.',
-      links: [],
-    },
-    {
-      minutes: 10,
-      title: 'Zárás',
-      text: 'QR-kód az aznapi szólistához és szituációhoz, hogy a platformon folytathasd.',
-      links: ['vocabulary', 'scenarios'],
-    },
   ],
+  networkingLabel: 'Az alkalom után',
+  networking: {
+    minutes: 20,
+    title: 'Networking',
+    text: 'Kötetlen beszélgetés angolul az alkalom után, ismerkedés a többi résztvevővel.',
+    links: [],
+  },
   mailSubject: 'Jelentkezés: Avalon angol klub',
   mailBody: 'Szia!\n\nSzeretnék jelentkezni az Avalon angol klubra.\n\nNevem:\nAngoltudásom szintje:\n\nKöszönöm!',
   banner: { cta: 'Részletek / Jelentkezem' },
@@ -245,53 +249,48 @@ const en: ClubCopy = {
   blocks: [
     {
       minutes: 10,
-      title: 'Introducing the Avalon platform and the club',
-      text: 'A short look at how the club works and how the platform helps between sessions.',
-      links: [],
-    },
-    {
-      minutes: 15,
-      title: 'Warm-up, pronunciation and introductions in pairs',
-      text: 'Tuning in to the topic, pronouncing a few key words, then introducing ourselves to each other in pairs.',
+      title: 'Shadowing',
+      text: 'We tune in to one target sound: five minutes with the app, then five together as a group, with words, minimal pairs and a tongue twister.',
       links: ['pronunciation'],
     },
     {
-      minutes: 10,
-      title: 'Working on the topic in pairs or small groups',
-      text: 'The topic’s vocabulary and the grammar that goes with it, worked through together.',
-      links: ['vocabulary'],
+      minutes: 6,
+      title: 'Opening round: starting a conversation',
+      text: 'A short talking round on how to start a conversation. It suits new and long-standing members alike: newcomers introduce themselves, regulars pick up where we left off last time.',
+      links: ['tutorBot'],
+    },
+    {
+      minutes: 12,
+      title: 'Topic work and situational English',
+      text: 'The day’s key words and phrases, then short role-plays in pairs from everyday situations.',
+      links: ['vocabulary', 'grammar', 'scenarios'],
     },
     {
       minutes: 10,
-      title: 'Role-play in pairs or in front of the group',
-      text: 'Acting out real situations, such as ordering, complaining or asking for a recommendation.',
-      links: ['scenarios', 'tutorBot'],
+      title: 'Conversation on the topic',
+      text: 'Talking about the topic one-to-one or in small groups, from easy personal questions to opinions.',
+      links: ['tutorBot'],
     },
     {
-      minutes: 15,
-      title: 'Panel on the topic',
-      text: 'A few participants discuss the topic in front of the others, who can ask questions.',
+      minutes: 13,
+      title: 'Panel discussion',
+      text: 'A wider look at the topic: a few participants discuss it in front of the group, then the audience asks questions.',
       links: ['speaking'],
     },
     {
-      minutes: 10,
-      title: 'Song lyrics gap fill',
-      text: 'Filling in the missing words of a song that fits the topic, by ear.',
+      minutes: 9,
+      title: 'Song',
+      text: 'A song that fits the topic: filling in the missing words by ear, then a short chat about the song.',
       links: ['lyrics'],
     },
-    {
-      minutes: 20,
-      title: 'Free networking',
-      text: 'Relaxed conversation in English and getting to know the other participants.',
-      links: [],
-    },
-    {
-      minutes: 10,
-      title: 'Wrap-up',
-      text: 'A QR code for the day’s word list and scenario, so you can carry on on the platform.',
-      links: ['vocabulary', 'scenarios'],
-    },
   ],
+  networkingLabel: 'After the session',
+  networking: {
+    minutes: 20,
+    title: 'Networking',
+    text: 'Relaxed conversation in English after the session, getting to know the other participants.',
+    links: [],
+  },
   mailSubject: 'Sign-up: Avalon English Club',
   mailBody: 'Hi,\n\nI’d like to sign up for the Avalon English Club.\n\nMy name:\nMy English level:\n\nThank you!',
   banner: { cta: 'Details / Sign me up' },
@@ -351,53 +350,48 @@ const de: ClubCopy = {
   blocks: [
     {
       minutes: 10,
-      title: 'Vorstellung der Avalon-Plattform und des Clubs',
-      text: 'Kurz dazu, wie der Club abläuft und wie die Plattform zwischen den Treffen hilft.',
-      links: [],
-    },
-    {
-      minutes: 15,
-      title: 'Aufwärmen, Aussprache und Vorstellung in Paaren',
-      text: 'Einstimmung auf das Thema, Aussprache einiger Schlüsselwörter, dann stellen wir uns einander in Paaren vor.',
+      title: 'Shadowing',
+      text: 'Wir stimmen uns auf einen Ziellaut ein: fünf Minuten mit der App, dann fünf gemeinsam in der Gruppe, mit Wörtern, Minimalpaaren und einem Zungenbrecher.',
       links: ['pronunciation'],
     },
     {
-      minutes: 10,
-      title: 'Themenarbeit in Paaren oder Kleingruppen',
-      text: 'Der Wortschatz des Themas und die passende Grammatik, gemeinsam erarbeitet.',
-      links: ['vocabulary'],
+      minutes: 6,
+      title: 'Eröffnungsrunde: ein Gespräch beginnen',
+      text: 'Eine kurze Gesprächsrunde dazu, wie man ein Gespräch beginnt. Sie passt für neue und langjährige Mitglieder: Neue stellen sich vor, Bekannte machen dort weiter, wo wir zuletzt aufgehört haben.',
+      links: ['tutorBot'],
+    },
+    {
+      minutes: 12,
+      title: 'Themenarbeit und Englisch für Alltagssituationen',
+      text: 'Die wichtigsten Wörter und Wendungen des Tages, dann kurze Rollenspiele in Paaren aus Alltagssituationen.',
+      links: ['vocabulary', 'grammar', 'scenarios'],
     },
     {
       minutes: 10,
-      title: 'Situationen üben in Paaren oder vor der Gruppe',
-      text: 'Echte Situationen durchspielen, zum Beispiel bestellen, sich beschweren oder um eine Empfehlung bitten.',
-      links: ['scenarios', 'tutorBot'],
+      title: 'Gespräch zum Thema',
+      text: 'Zu zweit oder in Kleingruppen sprechen wir über das Thema, von einfachen persönlichen Fragen bis zu Meinungen.',
+      links: ['tutorBot'],
     },
     {
-      minutes: 15,
-      title: 'Podiumsgespräch zum Thema',
-      text: 'Einige Teilnehmende sprechen vor den anderen über das Thema, die anderen können Fragen stellen.',
+      minutes: 13,
+      title: 'Podiumsdiskussion',
+      text: 'Ein weiterer Blick auf das Thema: Einige Teilnehmende diskutieren vor der Gruppe, danach stellt das Publikum Fragen.',
       links: ['speaking'],
     },
     {
-      minutes: 10,
-      title: 'Lückentext mit Songtext',
-      text: 'Die fehlenden Wörter eines passenden Songs nach Gehör ergänzen.',
+      minutes: 9,
+      title: 'Song',
+      text: 'Ein passender Song: die fehlenden Wörter nach Gehör ergänzen, danach ein kurzes Gespräch über den Song.',
       links: ['lyrics'],
     },
-    {
-      minutes: 20,
-      title: 'Freies Networking',
-      text: 'Ungezwungene Gespräche auf Englisch und Kennenlernen der anderen Teilnehmenden.',
-      links: [],
-    },
-    {
-      minutes: 10,
-      title: 'Abschluss',
-      text: 'Ein QR-Code zur Wortliste und zum Szenario des Tages, damit du auf der Plattform weitermachen kannst.',
-      links: ['vocabulary', 'scenarios'],
-    },
   ],
+  networkingLabel: 'Nach dem Treffen',
+  networking: {
+    minutes: 20,
+    title: 'Networking',
+    text: 'Ungezwungene Gespräche auf Englisch nach dem Treffen und Kennenlernen der anderen Teilnehmenden.',
+    links: [],
+  },
   mailSubject: 'Anmeldung: Avalon Englischclub',
   mailBody: 'Hallo,\n\nich möchte mich für den Avalon Englischclub anmelden.\n\nMein Name:\nMein Englischniveau:\n\nDanke!',
   banner: { cta: 'Details / Anmelden' },

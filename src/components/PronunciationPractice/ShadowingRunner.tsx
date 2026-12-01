@@ -74,6 +74,7 @@ export default function ShadowingRunner({
   onFinished,
   finishedLabel,
   autoStart = false,
+  fallbackToListenOnly = false,
 }: {
   items: ShadowItem[]
   /** Sent in the token/log `scenarioId` slot. */
@@ -92,6 +93,11 @@ export default function ShadowingRunner({
   finishedLabel?: string
   /** Start playing on mount instead of showing the Start button (mount it from a click, for the beep). */
   autoStart?: boolean
+  /**
+   * When scoring can't run (no token, monthly limit, Azure down — not a "didn't hear you"), carry
+   * on without scores: play, beep, repeat window, next. The models can still be heard and repeated.
+   */
+  fallbackToListenOnly?: boolean
 }) {
   const { t } = useLanguage()
   // Azure always assesses in American English, so the model is American too.
@@ -110,6 +116,8 @@ export default function ShadowingRunner({
 
   const runRef = useRef(0)
   const pauseRef = useRef(false)
+  const scoringOffRef = useRef(false)
+  const [scoringOff, setScoringOff] = useState(false)
 
   useEffect(() => {
     return () => {
@@ -140,6 +148,15 @@ export default function ShadowingRunner({
     })
   }
 
+  /** Without scoring: the beep, then the repeat window, then on. */
+  async function listenOnlyTurn(item: ShadowItem) {
+    const seconds = repeatWindowSeconds(item.text)
+    setWindowSeconds(seconds)
+    playBeep()
+    setPhase('listening')
+    await wait(seconds * 1000)
+  }
+
   async function runFrom(start: number) {
     const run = ++runRef.current
     const alive = () => runRef.current === run
@@ -161,6 +178,11 @@ export default function ShadowingRunner({
       if (!alive()) return
       if (item.listenOnly) {
         await wait(400)
+        continue
+      }
+      if (scoringOffRef.current) {
+        await listenOnlyTurn(item)
+        if (!alive()) return
         continue
       }
 
@@ -196,6 +218,15 @@ export default function ShadowingRunner({
         if (!alive()) return
         const limitErr = err as DeepCheckLimitError
         const message = err instanceof Error ? err.message : String(err)
+        const notHeard = message === 'deep_check_timeout' || message.startsWith('No speech was recognized (NoMatch')
+        if (fallbackToListenOnly && !notHeard) {
+          console.warn('Scoring unavailable, continuing without it:', err)
+          scoringOffRef.current = true
+          setScoringOff(true)
+          await listenOnlyTurn(item)
+          if (!alive()) return
+          continue
+        }
         if (limitErr.code) setError(limitErr.message)
         else if (message === 'deep_check_timeout' || message.startsWith('No speech was recognized (NoMatch')) setError(t('pronNotHeard'))
         else {
@@ -283,6 +314,7 @@ export default function ShadowingRunner({
           ) : (
             <>
               <div className="min-h-[2.5rem] space-y-2">
+                {scoringOff && <p className="text-xs text-muted-foreground">{t('pronScoringOff')}</p>}
                 {phase === 'playing' && <StatusLine icon={<Volume2 className="h-4 w-4" />} text={t('pronListen')} />}
                 {phase === 'connecting' && <StatusLine icon={<Mic className="h-4 w-4" />} text={t('pronGetReady')} />}
                 {phase === 'listening' && (

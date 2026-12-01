@@ -25,6 +25,9 @@ export default function AdminOverviewPage() {
             <Link to="/admin/feedback" className="text-sm text-indigo-600 hover:underline">
               Problem reports
             </Link>
+            <Link to="/admin/club-events" className="text-sm text-indigo-600 hover:underline">
+              Club events
+            </Link>
             <Link to="/admin/courses" className="text-sm text-indigo-600 hover:underline">
               Mini courses
             </Link>

@@ -44,8 +44,14 @@ export interface Scenario {
    * bubble and define the zone it must never cover. Percentages are relative to the
    * *rendered* <img> box, which must always display the photo uncropped (no object-cover).
    * Recalibrate at /dev/mouth-calibrator (dev server only) rather than eyeballing these.
+   * Absent for a club conversation (src/lib/clubConversation.ts): no speech bubbles on its
+   * picture, the lines show as a transcript instead.
    */
-  mouth: MouthAnchor
+  mouth?: MouthAnchor
+  /** A club conversation's picture (public URL); static scenarios use src/assets/scenarioPhotos.ts. */
+  photoUrl?: string
+  /** A new conversation from a club event (id `club-…`, stored in club_conversations). */
+  club?: boolean
   /** Set by hand against the character photo — never inferred from the image or filename. */
   voiceGender: VoiceGender
 }

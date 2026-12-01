@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchStudentDetail, StudentDetailAccessError, type StudentDetail } from '../lib/teacherApi'
-import { getScenario } from '../data/scenarios'
+import { getScenarioCached, preloadScenarios, useScenarioCacheVersion } from '../lib/scenarioResolver'
+import { isClubConversationId } from '../lib/clubEvents'
 import FeedbackCard from '../components/FeedbackCard'
 import StudentWordListsBox from '../components/VocabLists/StudentWordListsBox'
 import {
@@ -24,8 +25,10 @@ const MODE_LABELS: Record<string, string> = {
 
 function sessionLabel(scenarioId: string | null, mode: string): string {
   if (scenarioId) {
-    const scenario = getScenario(scenarioId)
+    const scenario = getScenarioCached(scenarioId)
     if (scenario) return `${scenario.title} — ${MODE_LABELS[mode] ?? mode}`
+    // A club conversation that hasn't loaded (yet), or one that is no longer published.
+    if (isClubConversationId(scenarioId)) return `Club conversation — ${MODE_LABELS[mode] ?? mode}`
   }
   return MODE_LABELS[mode] ?? mode
 }
@@ -36,6 +39,12 @@ export default function StudentProgressPage() {
   const [loading, setLoading] = useState(true)
   const [accessError, setAccessError] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Re-render once club conversation titles arrive.
+  useScenarioCacheVersion()
+
+  useEffect(() => {
+    if (detail) preloadScenarios(detail.sessions.map((s) => s.scenarioId))
+  }, [detail])
 
   useEffect(() => {
     if (!studentId) return

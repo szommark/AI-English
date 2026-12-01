@@ -18,6 +18,7 @@ const FEATURE_LABELS: Record<ModelFeature, { title: string; covers: string }> = 
   courses: { title: 'Mini courses', covers: 'Unit and module writing, gap check, answer marking, flag checks and fixes' },
   examTasks: { title: 'Exam task maker', covers: 'Listening task writing and revising, web source finder analysis' },
   compTests: { title: 'Comprehension tests', covers: 'Reading and listening test writing' },
+  clubEvents: { title: 'Club events', covers: 'Club event editor: “Draft with AI” for each section' },
 }
 
 function PersonaRow({ persona, onSaved }: { persona: AdminPersona; onSaved: (updated: AdminPersona) => void }) {

@@ -53,6 +53,14 @@ import {
   handleCourses,
   handleCourseUnits,
 } from './_lib/courses.js'
+import {
+  handleClubConversationPhoto,
+  handleClubEventDraft,
+  handleClubEventDuplicate,
+  handleClubEventPublish,
+  handleClubEventRestore,
+  handleClubEvents,
+} from './_lib/clubEvents.js'
 import { generationsToday } from './_lib/examTaskGenerate.js'
 import { EXAM_FIELDS, LISTENING_FORMATS, TASK_GENERATIONS_PER_DAY, TASK_LEVELS } from '../src/lib/examTasks.js'
 
@@ -96,6 +104,10 @@ import { EXAM_FIELDS, LISTENING_FORMATS, TASK_GENERATIONS_PER_DAY, TASK_LEVELS }
 //   courses, course-publish, course-units, course-modules, course-module-audio, course-blueprint,
 //   course-module-generate, course-feedback, course-roleplay, course-fixes, course-assign,
 //   course-visibility, course-library, course-admin (admins only)
+//
+// Club event editor (/admin/club-events; ADMINS ONLY, checked in api/_lib/clubEvents.ts):
+//   club-events, club-event-duplicate, club-event-publish, club-event-restore, club-event-draft,
+//   club-conversation-photo (a new conversation's picture, with the mini courses' image creator)
 
 // AI task generation and TTS rendering can take tens of seconds.
 export const config = { maxDuration: 60 }
@@ -525,6 +537,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return
       case 'course-rules':
         await handleCourseRules(req, res, user.id)
+        return
+      case 'club-events':
+        await handleClubEvents(req, res, user.id)
+        return
+      case 'club-event-duplicate':
+        await handleClubEventDuplicate(req, res, user.id)
+        return
+      case 'club-event-publish':
+        await handleClubEventPublish(req, res, user.id)
+        return
+      case 'club-event-restore':
+        await handleClubEventRestore(req, res, user.id)
+        return
+      case 'club-event-draft':
+        await handleClubEventDraft(req, res, user.id)
+        return
+      case 'club-conversation-photo':
+        await handleClubConversationPhoto(req, res, user.id)
         return
       case 'teachers':
         await handleTeachers(req, res, user.id)

@@ -24,7 +24,7 @@ export default function MouthCalibratorPage() {
   const photo = scenarioPhotos[scenario.id]
 
   const [calibrations, setCalibrations] = useState<Record<string, MouthAnchor>>(() =>
-    Object.fromEntries(scenarios.map((s) => [s.id, { ...s.mouth }]))
+    Object.fromEntries(scenarios.map((s) => [s.id, { mouthX: 50, mouthY: 30, mouthBoxWidth: 15, mouthBoxHeight: 10, ...s.mouth }]))
   )
   const current = calibrations[scenario.id]
 

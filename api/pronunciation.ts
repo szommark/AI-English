@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getUserFromRequest, supabaseAdmin } from './_lib/supabaseAdmin.js'
 import { issueAzureToken, synthesizeSsml } from './_lib/azure.js'
 import { awardXp } from './_lib/gamification.js'
-import { getScenario } from '../src/data/scenarios.js'
+import { isClubPracticeId, resolveScenario } from './_lib/scenarioResolver.js'
 import { getSoundItem } from '../src/data/pronunciationCurriculum.js'
 import { getLessonUnit } from '../src/data/pronunciationLessons/index.js'
 import { getPhoneme } from '../src/data/phonemes.js'
@@ -33,10 +33,14 @@ async function handleToken(req: VercelRequest, res: VercelResponse) {
   // Connected Speech unit id — those features have no "scenario" of their own, so they reuse this
   // same token/log flow with their item id in this slot. Wordlist practice sends one fixed id;
   // the Sound Bank sheet sends `sound:<phonemeId>`.
+  // A club event's practice page sends `club-event:<event id>`; a published club conversation
+  // (its useful phrases and lines on the rehearsal screen) sends its `club-…` id.
   const contentExists =
     body.scenarioId === WORDLIST_PRACTICE_CHECK_ID ||
     (body.scenarioId?.startsWith(SOUND_CHECK_PREFIX) && Boolean(getPhoneme(body.scenarioId.slice(SOUND_CHECK_PREFIX.length)))) ||
-    Boolean(getScenario(body.scenarioId) ?? getSoundItem(body.scenarioId) ?? getLessonUnit(body.scenarioId))
+    Boolean(getSoundItem(body.scenarioId) ?? getLessonUnit(body.scenarioId)) ||
+    Boolean(await resolveScenario(body.scenarioId)) ||
+    (await isClubPracticeId(body.scenarioId))
   if (!contentExists) {
     res.status(400).json({ error: 'Unknown scenario' })
     return
