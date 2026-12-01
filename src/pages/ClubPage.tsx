@@ -121,6 +121,24 @@ export default function ClubPage() {
             </li>
           ))}
         </ol>
+
+        {/* Networking follows the session: not numbered, not part of its 60 minutes. */}
+        <div className="mt-10">
+          <div className="flex items-center gap-4" aria-hidden="true">
+            <span className="h-px flex-1 bg-[#c9a227]" />
+            <span className="h-2 w-2 rotate-45 bg-[#c9a227]" />
+            <span className="h-px flex-1 bg-[#c9a227]" />
+          </div>
+          <div className="mt-6 border-2 border-[#c9a227] bg-[#0f2a24] p-1">
+            <div className="border border-[rgba(201,162,39,0.55)] px-5 py-6 text-center sm:px-10">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#e9d28a]">{copy.networkingLabel}</p>
+              <h3 className="mt-2 font-brand text-2xl font-semibold text-[#f6ecd2]">{copy.networking.title}</h3>
+              <p className="mx-auto mt-2 max-w-xl text-[15px] leading-relaxed text-[rgba(246,236,210,0.85)]">
+                {copy.networking.text}
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
     </article>
   )

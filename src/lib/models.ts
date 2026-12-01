@@ -80,8 +80,9 @@ export type ModelFeature =
   | 'courses'
   | 'examTasks'
   | 'compTests'
+  | 'clubEvents'
 
-export const MODEL_FEATURES: ModelFeature[] = ['rehearsal', 'grammarCoach', 'tutorBot', 'vocabulary', 'courses', 'examTasks', 'compTests']
+export const MODEL_FEATURES: ModelFeature[] = ['rehearsal', 'grammarCoach', 'tutorBot', 'vocabulary', 'courses', 'examTasks', 'compTests', 'clubEvents']
 
 /** Same provider as each feature's old hardcoded model, to keep behavior close. */
 export const DEFAULT_MODEL_BY_FEATURE: Record<ModelFeature, ModelId> = {
@@ -94,4 +95,6 @@ export const DEFAULT_MODEL_BY_FEATURE: Record<ModelFeature, ModelId> = {
   courses: 'groq-gpt-oss-120b',
   examTasks: 'groq-gpt-oss-120b',
   compTests: 'groq-gpt-oss-120b',
+  // Club event editor drafts (section by section), like the other generators.
+  clubEvents: 'groq-gpt-oss-120b',
 }

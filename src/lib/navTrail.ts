@@ -3,7 +3,7 @@ import { categories, getCategory, getCategoryForScenario } from '../data/categor
 import { getFeature, getParentGroup } from '../data/features'
 import { getPhoneme } from '../data/phonemes'
 import { getLessonSession, getLessonUnit } from '../data/pronunciationLessons'
-import { getScenario } from '../data/scenarios'
+import { getScenarioCached } from './scenarioResolver'
 import { getExamPaperMeta } from '../data/exams/catalog'
 import { examPaperLabel } from './examLabels'
 import { localizeCategory, localizeFeature, localizeScenario, localizeSubcategory, type Lang, type MessageKey } from './i18n'
@@ -82,9 +82,10 @@ export function buildTrail(pathname: string, lang: Lang, t: T): Crumb[] {
   }
 
   if ((m = at('/scenario/:scenarioId/:mode'))) {
-    const scenario = getScenario(m.params.scenarioId!)
+    // A club conversation (loaded by its page; AppLayout re-renders when it arrives) sits under the club.
+    const scenario = getScenarioCached(m.params.scenarioId!)
     if (!scenario) return []
-    const base = scenarioTrail(scenario.id)
+    const base = scenario.club ? [{ label: t('crumbClub'), to: '/club' }] : scenarioTrail(scenario.id)
     const scenarioLabel = localizeScenario(lang, scenario)
     const rehearsal = `/scenario/${scenario.id}/rehearsal`
     switch (m.params.mode) {

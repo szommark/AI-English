@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { Volume2 } from 'lucide-react'
-import { getScenario } from '../data/scenarios'
+import { useScenario, scenarioPhoto } from '../lib/scenarioResolver'
+import ScenarioLoadState from '../components/ScenarioLoadState'
+import type { Scenario } from '../lib/types'
 import { getCategoryForScenario } from '../data/categories'
 import ConversationSession from '../components/ConversationSession'
 import MouthBubbleLayer from '../components/SpeechBubble/MouthBubbleLayer'
@@ -13,22 +15,29 @@ import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis'
 import { localizeCategory, localizeScenario, useLanguage, withGloss } from '../lib/i18n'
 import { lineGloss, phraseGloss } from '../lib/scenarioGloss'
 
+/** Static scenarios at once; a club conversation (id `club-…`) is loaded first. */
 export default function RehearsalPage() {
-  const { lang, t } = useLanguage()
   const { scenarioId } = useParams()
-  const scenario = scenarioId ? getScenario(scenarioId) : undefined
+  const state = useScenario(scenarioId)
+  if (state.status !== 'ready') return <ScenarioLoadState state={state} />
+  return <RehearsalView key={state.scenario.id} scenario={state.scenario} />
+}
+
+function RehearsalView({ scenario }: { scenario: Scenario }) {
+  const { lang, t } = useLanguage()
   const [started, setStarted] = useState(false)
   const [revealedIndex, setRevealedIndex] = useState(0)
   const photoContainerRef = useRef<HTMLDivElement>(null)
   // The character's sample lines are read aloud as they appear (the learner's are left to them).
-  const synthesis = useSpeechSynthesis(scenario?.voiceGender)
+  const synthesis = useSpeechSynthesis(scenario.voiceGender)
 
   useEffect(() => synthesis.cancel, [synthesis.cancel])
 
-  if (!scenario) return <Navigate to="/" replace />
-
   const categoryMatch = getCategoryForScenario(scenario.id)
-  const photo = scenarioPhotos[scenario.id]
+  const photo = scenarioPhoto(scenario, scenarioPhotos)
+  // Speech bubbles need a calibrated mouth on the photo; without one (club conversations)
+  // every revealed line shows as a transcript instead, on every screen size.
+  const bubbles = Boolean(photo && scenario.mouth)
   const script = scenario.rehearsalScript
   const revealed = script.slice(0, revealedIndex)
   const revealedCharacterLines = revealed.filter((l) => l.speaker !== 'You')
@@ -82,20 +91,22 @@ export default function RehearsalPage() {
                     alt={scenario.title}
                     className="block h-auto w-full rounded-2xl shadow-sm"
                   />
-                  <MouthBubbleLayer
-                    containerRef={photoContainerRef}
-                    mouth={scenario.mouth}
-                    latestText={lastCharacterLine}
-                    messageKey={revealedCharacterLines.length}
-                    allTurns={allTurns}
-                    isEnded={isEnded}
-                  />
+                  {bubbles && scenario.mouth && (
+                    <MouthBubbleLayer
+                      containerRef={photoContainerRef}
+                      mouth={scenario.mouth}
+                      latestText={lastCharacterLine}
+                      messageKey={revealedCharacterLines.length}
+                      allTurns={allTurns}
+                      isEnded={isEnded}
+                    />
+                  )}
                 </div>
               )}
 
-              {/* On desktop, "You" lines now appear as bubbles on the photo too. */}
-              <div className="md:hidden space-y-2 text-sm">
-                {revealedYouLines.map((line, i) => (
+              {/* On desktop, "You" lines now appear as bubbles on the photo too; without bubbles every line is listed here. */}
+              <div className={`${bubbles ? 'md:hidden ' : ''}space-y-2 text-sm`}>
+                {(bubbles ? revealedYouLines : revealed).map((line, i) => (
                   <p key={i}>
                     <span className="font-medium text-slate-700">{line.speaker}: </span>
                     <span className="text-slate-600">{line.line}</span>
@@ -127,7 +138,7 @@ export default function RehearsalPage() {
               </div>
 
               {/* Desktop: once the sample script ends, bubbles stop and the full transcript shows here instead. */}
-              {isEnded && <TranscriptLines turns={allTurns} aiLabel={scenario.aiRole} className="hidden md:block" />}
+              {isEnded && bubbles && <TranscriptLines turns={allTurns} aiLabel={scenario.aiRole} className="hidden md:block" />}
             </div>
 
             <button

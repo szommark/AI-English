@@ -340,6 +340,12 @@ const messages = {
   crumbConnectedSpeech: { hu: 'Connected Speech', en: 'Connected Speech', de: 'Connected Speech' },
   crumbRehearsal: { hu: 'Gyakorlás', en: 'Rehearsal', de: 'Probe' },
   crumbTest: { hu: 'Teszt mód', en: 'Test mode', de: 'Testmodus' },
+  crumbClub: { hu: 'Klub', en: 'Club', de: 'Club' },
+  pronScoringOff: {
+    hu: 'A pontozás most nem érhető el: hallgasd meg, és mondd utána pontszám nélkül.',
+    en: 'Scoring isn’t available right now: listen and repeat without a score.',
+    de: 'Die Bewertung ist gerade nicht verfügbar: Hör zu und sprich ohne Punktzahl nach.',
+  },
   crumbStudent: { hu: 'Diák', en: 'Student', de: 'Schüler' },
   crumbPersonas: { hu: 'Tutor Bot személyiségek', en: 'Tutor Bot personas', de: 'Tutor-Bot-Personas' },
   crumbUsage: { hu: 'API-használat', en: 'API usage', de: 'API-Nutzung' },

@@ -4,6 +4,7 @@ import { Bug } from 'lucide-react'
 import { hasTeacherAccess, useAuth } from '../lib/AuthContext'
 import { useLanguage } from '../lib/i18n'
 import { buildTrail } from '../lib/navTrail'
+import { useScenarioCacheVersion } from '../lib/scenarioResolver'
 import { FEEDBACK_COUNT_CHANGED_EVENT, type ContentFlagTarget } from '../lib/feedback'
 import { fetchNewFeedbackCount } from '../lib/feedbackApi'
 import AuthModal from './AuthModal'
@@ -143,7 +144,10 @@ export default function AppLayout() {
     [],
   )
 
-  const trail = useMemo(() => buildTrail(pathname, lang, t), [pathname, lang, t])
+  // A club conversation's crumb needs its title, which arrives after the page loads it.
+  const scenarioCacheVersion = useScenarioCacheVersion()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const trail = useMemo(() => buildTrail(pathname, lang, t), [pathname, lang, t, scenarioCacheVersion])
   const isHome = pathname === '/'
   // Decided once on mount: the intro plays only when a session starts on the home page, and not
   // for a link straight to one of its sections (e.g. /#companies), which should land there.

@@ -5,6 +5,7 @@ import { useTutorSpeechRecognition } from '../hooks/useTutorSpeechRecognition'
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis'
 import { sendChatTurn } from '../lib/api'
 import { scenarioPhotos } from '../assets/scenarioPhotos'
+import { scenarioPhoto } from '../lib/scenarioResolver'
 import UnsupportedBrowserNotice from './UnsupportedBrowserNotice'
 import DailyCapBanner from './DailyCapBanner'
 import FeedbackCard from './FeedbackCard'
@@ -35,7 +36,10 @@ export default function ConversationSession({
   mode: 'rehearsal' | 'test'
 }) {
   const synthesis = useSpeechSynthesis(scenario.voiceGender)
-  const photo = scenarioPhotos[scenario.id]
+  const photo = scenarioPhoto(scenario, scenarioPhotos)
+  // Bubbles need a calibrated mouth on the photo (club conversations have none): otherwise the
+  // whole exchange runs as captions, on every screen size.
+  const bubbles = Boolean(photo && scenario.mouth)
   const photoContainerRef = useRef<HTMLDivElement>(null)
 
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -256,13 +260,15 @@ export default function ConversationSession({
         {photo && (
           <div ref={photoContainerRef} className="relative w-full max-w-xs">
             <img src={photo} alt={scenario.title} className="block h-auto w-full rounded-2xl shadow-sm" />
-            <MouthBubbleLayer
-              containerRef={photoContainerRef}
-              mouth={scenario.mouth}
-              latestText={lastAssistantText}
-              messageKey={assistantMessages.length}
-              allTurns={allTurns}
-            />
+            {bubbles && scenario.mouth && (
+              <MouthBubbleLayer
+                containerRef={photoContainerRef}
+                mouth={scenario.mouth}
+                latestText={lastAssistantText}
+                messageKey={assistantMessages.length}
+                allTurns={allTurns}
+              />
+            )}
           </div>
         )}
 
@@ -279,7 +285,7 @@ export default function ConversationSession({
             </button>
           )}
 
-          {status === 'listening' && recognition.interimTranscript && (
+          {status === 'listening' && recognition.interimTranscript && bubbles && (
             <p className="hidden md:block max-w-xs text-center text-sm italic text-slate-500">
               "{recognition.interimTranscript}"
             </p>
@@ -299,9 +305,9 @@ export default function ConversationSession({
         </div>
       </div>
 
-      {/* Mobile: only the character's latest reply shows as a bubble, so the full exchange runs here. */}
+      {/* Mobile: only the character's latest reply shows as a bubble, so the full exchange runs here (everywhere without bubbles). */}
       {status !== 'idle' && (
-        <div className="md:hidden">
+        <div className={bubbles ? 'md:hidden' : ''}>
           <LiveCaptions
             turns={messages}
             interimText={status === 'listening' ? recognition.interimTranscript : ''}

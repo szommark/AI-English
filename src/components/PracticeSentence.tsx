@@ -1,6 +1,6 @@
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition'
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis'
-import { getScenario } from '../data/scenarios'
+import { getScenarioCached } from '../lib/scenarioResolver'
 import type { VoiceGender } from '../lib/types'
 import { MicIcon, SpeakerIcon } from './icons/AudioIcons'
 import WordMatchFeedback from './WordMatchFeedback'
@@ -21,7 +21,7 @@ export default function PracticeSentence({
   speakerLabel?: string
 }) {
   const { t } = useLanguage()
-  const synth = useSpeechSynthesis(voiceGender ?? (scenarioId ? getScenario(scenarioId)?.voiceGender : undefined))
+  const synth = useSpeechSynthesis(voiceGender ?? (scenarioId ? getScenarioCached(scenarioId)?.voiceGender : undefined))
   const recognition = useSpeechRecognition()
 
   const handleMicClick = () => {

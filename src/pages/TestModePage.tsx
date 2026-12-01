@@ -1,13 +1,15 @@
-import { Navigate, useParams } from 'react-router-dom'
-import { getScenario } from '../data/scenarios'
+import { useParams } from 'react-router-dom'
 import ConversationSession from '../components/ConversationSession'
 import PrintRoleCardsButton from '../components/PrintRoleCardsButton'
+import ScenarioLoadState from '../components/ScenarioLoadState'
+import { useScenario } from '../lib/scenarioResolver'
 
 export default function TestModePage() {
   const { scenarioId } = useParams()
-  const scenario = scenarioId ? getScenario(scenarioId) : undefined
+  const state = useScenario(scenarioId)
 
-  if (!scenario) return <Navigate to="/" replace />
+  if (state.status !== 'ready') return <ScenarioLoadState state={state} />
+  const scenario = state.scenario
 
   return (
     <div className="max-w-2xl space-y-6">

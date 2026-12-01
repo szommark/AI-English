@@ -1,0 +1,437 @@
+import QRCode from 'qrcode'
+import { getPhoneme } from '../data/phonemes'
+import { QR_SITE_URL } from './qrTracking'
+import { scenarioConversationLink } from './roleCardPrint'
+import { PRINT_FONTS, escHtml as esc } from './printFrame'
+import {
+  PART_TITLES,
+  clubPracticePath,
+  programmeMinutes,
+  situationKey,
+  situationLines,
+  timeline,
+  type CardRole,
+  type ClubEvent,
+  type OpeningVersion,
+  type QuestionItem,
+  type RoleSide,
+  type Situation,
+} from './clubEvents'
+
+/**
+ * The club event's three printable documents (A4, browser print): the host script (several
+ * pages), the participant programme (exactly one page) and the situation cards (double-sided,
+ * three situations per sheet: page A = Role A of situations 1–3, page B = Role B of the same
+ * three in the same order). Every text is escaped. Fixed boxes carry data-fit for the overflow
+ * check (src/lib/printFrame.ts). QR codes need a published event (the editor enforces it); a
+ * preview of a draft shows a placeholder instead.
+ */
+
+export type ClubDocument = 'host' | 'programme' | 'cards'
+
+export const DOCUMENT_TITLES: Record<ClubDocument, string> = {
+  host: 'Host script',
+  programme: 'Participant programme',
+  cards: 'Situation cards',
+}
+
+export const CARDS_PRINT_NOTE = 'Print double-sided, flip on long edge. Two copies per pair, one per participant.'
+
+export interface PrintContext {
+  /** False: QR codes are placeholders (preview of an unpublished or unsaved event). */
+  live: boolean
+  practiceQr: string
+  /** By situation key (scenario id or conversation id). */
+  conversationQr: Record<string, string>
+}
+
+const qrSvg = (url: string) =>
+  QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#111827', light: '#ffffff' } })
+
+const PLACEHOLDER_QR = `<div class="qr-placeholder">QR code<br />when published</div>`
+
+export function practiceUrl(eventId: string): string {
+  return `${QR_SITE_URL}${clubPracticePath(eventId)}`
+}
+
+export async function buildPrintContext(event: ClubEvent, live: boolean): Promise<PrintContext> {
+  if (!live) return { live, practiceQr: PLACEHOLDER_QR, conversationQr: {} }
+  const entries = await Promise.all(
+    event.content.topic.situations.map(async (s) => {
+      const id = s.kind === 'existing' ? s.scenarioId : s.conversationId
+      return [situationKey(s), await qrSvg(scenarioConversationLink(id))] as const
+    }),
+  )
+  return { live, practiceQr: await qrSvg(practiceUrl(event.id)), conversationQr: Object.fromEntries(entries) }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Shared bits
+
+function longDate(iso: string): string {
+  const d = new Date(`${iso}T12:00:00`)
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+const GROUP_LABEL = { new: 'New members (haven’t talked before)', long: 'Long-standing members', mixed: 'Mixed group' } as const
+
+function list(items: string[], cls = ''): string {
+  const shown = items.filter((i) => i.trim())
+  return shown.length ? `<ul${cls ? ` class="${cls}"` : ''}>${shown.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : '<p class="empty">—</p>'
+}
+
+function questions(items: QuestionItem[], withFollowUps = true): string {
+  if (!items.length) return '<p class="empty">—</p>'
+  return `<ol>${items
+    .map((q) => `<li>${esc(q.question)}${withFollowUps && q.followUp ? `<span class="follow"> ↳ ${esc(q.followUp)}</span>` : ''}</li>`)
+    .join('')}</ol>`
+}
+
+function soundLabel(phonemeId: string): string {
+  const p = getPhoneme(phonemeId)
+  return p ? `/${p.ipaSymbol}/` : ''
+}
+
+function doc(title: string, css: string, body: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>${esc(title)}</title>
+${PRINT_FONTS}
+<style>${css}</style>
+</head>
+<body>
+${body}
+</body>
+</html>`
+}
+
+const BASE_CSS = `
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; }
+  body { font-family: Inter, 'Segoe UI', Arial, sans-serif; color: #1f2937; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1, h2, h3 { font-family: 'EB Garamond', Georgia, serif; color: #0f2a24; margin: 0; }
+  ul, ol { margin: 0; padding-left: 5mm; }
+  .empty { color: #9ca3af; margin: 0; }
+  .qr svg { display: block; background: #fff; }
+  .qr-placeholder { display: flex; align-items: center; justify-content: center; text-align: center; border: 0.4mm dashed #9ca3af; color: #6b7280; font-size: 7pt; line-height: 1.3; }
+  @media screen { body { background: #e5e7eb; } .sheet, .page, .script { background: #fff; margin: 0 auto 6mm; box-shadow: 0 1px 4px rgba(0,0,0,0.15); } }
+`
+
+// ---------------------------------------------------------------------------------------------
+// 1. Host script (several pages)
+
+const HOST_DOES: Record<string, string[]> = {
+  shadowing: [
+    'About 5 minutes with the app: everyone scans the practice QR and works through the words, pairs and tongue twister on their phone (headphones help).',
+    'About 5 minutes together: practise the same items as a group, using the tips below.',
+  ],
+  opening: [
+    'Pair people up; in a mixed group, put new and long-standing members together.',
+    'Swap partners once if there is time.',
+  ],
+  topic: [
+    'About 3 minutes of topic work: go through the words and phrases, then run the task.',
+    'About 9 minutes of situations: hand out the cards (one partner side A, the other side B). Pairs read the dialogue, then act it out more freely with the cards.',
+  ],
+  conversation: ['One-to-one or in groups of three. Move from the easy, personal questions to the opinion questions.'],
+  panel: ['Choose 3–4 panellists and read out the framing statement. Then open it up to questions from the audience.'],
+  song: ['Play the song and hand out the gap-fill worksheet (print it from the lyrics tool). Then talk about the questions.'],
+}
+
+function hostDoes(id: string): string {
+  return `<div class="does"><p class="label">What the host does</p>${list(HOST_DOES[id] ?? [])}</div>`
+}
+
+function partHead(n: number | null, id: keyof typeof PART_TITLES, minutes: number, start: string, end: string): string {
+  return `<div class="part-head"><h2>${n !== null ? `<span class="num">${n}</span>` : ''}${esc(PART_TITLES[id])}</h2><span class="time">${esc(start)}–${esc(end)} · ${minutes} min</span></div>`
+}
+
+function roleBlock(role: CardRole, side: RoleSide): string {
+  return `<div class="role role-${role}"><p class="role-label">Role ${role}${side.name ? ` · ${esc(side.name)}` : ''}${side.persona ? ` · ${esc(side.persona)}` : ''}</p>
+    <p>${esc(side.situation)}</p><p><b>Goal:</b> ${esc(side.goal)}</p><p><b>Phrases:</b> ${side.phrases.filter(Boolean).map((p) => `“${esc(p)}”`).join(' · ')}</p></div>`
+}
+
+function dialogueHtml(lines: { role: CardRole; text: string }[], bold?: CardRole): string {
+  if (!lines.length) return '<p class="empty">—</p>'
+  return `<ol class="dialogue">${lines
+    .map((l) => `<li class="${bold && l.role === bold ? 'own' : ''}"><span class="badge badge-${l.role}">${l.role}</span><span>${esc(l.text)}</span></li>`)
+    .join('')}</ol>`
+}
+
+function openingVersion(title: string, v: OpeningVersion): string {
+  return `<div class="box"><h3>${esc(title)}</h3><p class="label">Tips</p>${list(v.tips)}<p class="label">Opening phrases</p>${list(v.openers)}<p class="label">Follow-up phrases</p>${list(v.followUps)}</div>`
+}
+
+const HOST_CSS = `${BASE_CSS}
+  @page { size: A4 portrait; margin: 14mm 14mm 16mm; }
+  .script { width: 182mm; padding: 0; font-size: 9.5pt; line-height: 1.45; }
+  @media screen { .script { padding: 14mm; width: 210mm; } }
+  header { display: flex; justify-content: space-between; gap: 6mm; border-bottom: 0.6mm solid #c9a227; padding-bottom: 3mm; margin-bottom: 4mm; }
+  header h1 { font-size: 22pt; }
+  .kicker { margin: 0; font-size: 8pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #8a6d14; }
+  .meta { margin: 1mm 0 0; color: #374151; }
+  .practice { display: flex; gap: 3mm; align-items: center; font-size: 8pt; color: #374151; max-width: 62mm; }
+  .practice .qr svg, .practice .qr-placeholder { width: 24mm; height: 24mm; }
+  table.timeline { width: 100%; border-collapse: collapse; margin-bottom: 5mm; }
+  table.timeline td { padding: 1.2mm 2mm; border-bottom: 0.2mm solid #e5e7eb; }
+  table.timeline td.t { width: 28mm; font-variant-numeric: tabular-nums; color: #374151; }
+  table.timeline td.m { width: 16mm; text-align: right; color: #6b7280; }
+  table.timeline tr.net td { border-top: 0.5mm dashed #9ca3af; color: #4b5563; }
+  table.timeline tr.total td { font-weight: 700; }
+  section.part { break-inside: auto; margin-top: 5mm; }
+  .part-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 0.3mm solid #0f2a24; padding-bottom: 1mm; margin-bottom: 2mm; break-after: avoid; }
+  .part-head h2 { font-size: 15pt; display: flex; align-items: center; gap: 2.5mm; }
+  .num { display: inline-flex; width: 6.5mm; height: 6.5mm; align-items: center; justify-content: center; border-radius: 50%; background: #0f2a24; color: #e9d28a; font-family: Inter, Arial, sans-serif; font-size: 9pt; }
+  .time { font-size: 8.5pt; color: #6b7280; white-space: nowrap; }
+  .label { margin: 2mm 0 0.5mm; font-size: 7.5pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8a6d14; }
+  .does { background: #f6f1e1; border-left: 1mm solid #c9a227; padding: 1.5mm 3mm 2mm; margin-bottom: 2mm; break-inside: avoid; }
+  .does .label { margin-top: 0; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .box { break-inside: avoid; }
+  .box h3 { font-size: 12pt; margin-top: 1mm; }
+  .twister { font-size: 11pt; font-style: italic; margin: 0.5mm 0; }
+  .follow { color: #6b7280; }
+  .situation { border: 0.3mm solid #d1d5db; border-radius: 2mm; padding: 2.5mm 3mm; margin-top: 3mm; break-inside: avoid; }
+  .situation h3 { font-size: 12pt; }
+  .situation .link { font-size: 7.5pt; color: #6b7280; margin: 0.5mm 0 1.5mm; word-break: break-all; }
+  .role p { margin: 0.3mm 0; }
+  .role-label { font-weight: 700; }
+  .role-A .role-label { color: #1f3a6e; }
+  .role-B .role-label { color: #b4232c; }
+  ol.dialogue { list-style: none; padding: 0; margin: 1.5mm 0 0; }
+  ol.dialogue li { display: flex; gap: 2mm; margin-bottom: 0.8mm; }
+  .badge { flex: none; display: inline-flex; width: 4.5mm; height: 4.5mm; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-size: 6.5pt; font-weight: 700; margin-top: 0.4mm; }
+  .badge-A { background: #1f3a6e; }
+  .badge-B { background: #b4232c; }
+  .vocab td { padding: 0.6mm 2mm 0.6mm 0; vertical-align: top; }
+  .vocab td:first-child { font-weight: 700; white-space: nowrap; }
+  p.para { margin: 0.5mm 0; white-space: pre-line; }
+`
+
+export function hostScriptHtml(event: ClubEvent, ctx: PrintContext): string {
+  const c = event.content
+  const rows = timeline(c)
+  const row = (id: string) => rows.find((r) => r.id === id)!
+  const total = programmeMinutes(c.minutes)
+  const sound = soundLabel(c.shadowing.phonemeId)
+  const phoneme = getPhoneme(c.shadowing.phonemeId)
+
+  const timelineHtml = `<table class="timeline">${rows
+    .map(
+      (r) =>
+        `<tr class="${r.id === 'networking' ? 'net' : ''}"><td class="t">${esc(r.start)}–${esc(r.end)}</td><td>${r.number !== null ? `${r.number}. ` : ''}${esc(r.title)}${r.id === 'networking' ? ' (after the session, not part of the 60 minutes)' : ''}</td><td class="m">${r.minutes} min</td></tr>`,
+    )
+    .join('')}<tr class="total"><td></td><td>Parts 1–6</td><td class="m">${total} min</td></tr></table>`
+
+  const sh = c.shadowing
+  const shadowing = `<section class="part">${partHead(1, 'shadowing', c.minutes.shadowing, row('shadowing').start, row('shadowing').end)}${hostDoes('shadowing')}
+    <p><b>Target sound:</b> ${esc(sound)}${phoneme ? ` as in ${esc(phoneme.exampleWords.map((w) => w.word).slice(0, 2).join(', '))}` : ''}</p>
+    <div class="cols">
+      <div class="box"><p class="label">Words</p><p>${esc(sh.words.map((w) => w.text).join(' · '))}</p><p class="label">Group practice</p>${list(sh.tips.words)}</div>
+      <div class="box"><p class="label">Minimal pairs</p><p>${esc(sh.pairs.map((p) => `${p.a} – ${p.b}`).join(' · '))}</p><p class="label">Group practice</p>${list(sh.tips.pairs)}</div>
+    </div>
+    <div class="box"><p class="label">Tongue twister</p><p class="twister">${esc(sh.twister)}</p><p class="label">Group practice</p>${list(sh.tips.twister)}</div>
+  </section>`
+
+  const op = c.opening
+  const opening = `<section class="part">${partHead(2, 'opening', c.minutes.opening, row('opening').start, row('opening').end)}${hostDoes('opening')}
+    <p><b>Group:</b> ${esc(GROUP_LABEL[op.groupType])}</p>
+    <div class="${op.groupType === 'mixed' ? 'cols' : ''}">
+      ${op.groupType !== 'long' ? openingVersion('Haven’t talked before', op.newcomers) : ''}
+      ${op.groupType !== 'new' ? openingVersion('Long-standing members (no introductions)', op.regulars) : ''}
+    </div>
+  </section>`
+
+  const tp = c.topic
+  const situations = tp.situations
+    .map((s, i) => {
+      const id = s.kind === 'existing' ? s.scenarioId : s.conversationId
+      return `<div class="situation"><h3>Situation ${i + 1}: ${esc(s.title)}</h3><p class="link">On the platform: ${esc(scenarioConversationLink(id))}</p>
+        <div class="cols">${roleBlock('A', s.a)}${roleBlock('B', s.b)}</div>${dialogueHtml(situationLines(s))}</div>`
+    })
+    .join('')
+  const topic = `<section class="part">${partHead(3, 'topic', c.minutes.topic, row('topic').start, row('topic').end)}${hostDoes('topic')}
+    <div class="box"><p class="label">Topic work: words and phrases</p><table class="vocab">${tp.vocab.map((v) => `<tr><td>${esc(v.term)}</td><td>${esc(v.meaning)}</td></tr>`).join('')}</table>
+    <p class="label">Task</p><p class="para">${esc(tp.task)}</p></div>
+    <p class="label">Situational English</p>${situations || '<p class="empty">—</p>'}
+  </section>`
+
+  const conversation = `<section class="part">${partHead(4, 'conversation', c.minutes.conversation, row('conversation').start, row('conversation').end)}${hostDoes('conversation')}
+    <p class="label">Questions</p>${questions(c.conversation.questions)}<p class="label">Helpful phrases</p>${list(c.conversation.phrases)}</section>`
+
+  const pn = c.panel
+  const panel = `<section class="part">${partHead(5, 'panel', c.minutes.panel, row('panel').start, row('panel').end)}${hostDoes('panel')}
+    <p class="label">Framing statement</p><p class="para">${esc(pn.framing)}</p>
+    <p class="label">Questions</p>${questions(pn.questions)}
+    <p class="label">Moderator notes</p>${list(pn.moderatorNotes.split('\n'))}
+    <div class="cols" style="grid-template-columns: 1fr 1fr 1fr"><div><p class="label">Agreeing</p>${list(pn.agree)}</div><div><p class="label">Disagreeing</p>${list(pn.disagree)}</div><div><p class="label">Building on a point</p>${list(pn.build)}</div></div>
+  </section>`
+
+  const sg = c.song
+  const song = `<section class="part">${partHead(6, 'song', c.minutes.song, row('song').start, row('song').end)}${hostDoes('song')}
+    <p><b>${esc(sg.title || '—')}</b>${sg.artist ? ` — ${esc(sg.artist)}` : ''}</p>
+    <p class="label">Why it fits</p><p class="para">${esc(sg.why)}</p><p class="label">Questions</p>${list(sg.questions)}</section>`
+
+  const net = row('networking')
+  const networking = `<section class="part">${partHead(null, 'networking', c.minutes.networking, net.start, net.end)}<p>Relaxed conversation in English after the session. Not part of the 60 minutes.</p></section>`
+
+  const body = `<div class="script">
+    <header>
+      <div><p class="kicker">Avalon English Club · Host script</p><h1>${esc(event.theme || 'Untitled event')}</h1>
+      <p class="meta">${esc(longDate(event.eventDate))} · Level ${esc(event.level)} · ${event.expectedParticipants} participants · ${esc(GROUP_LABEL[op.groupType])}</p></div>
+      <div class="practice"><div class="qr">${ctx.practiceQr}</div><p>Shadowing practice (5 minutes, signed in):<br />${esc(practiceUrl(event.id))}</p></div>
+    </header>
+    ${timelineHtml}
+    ${shadowing}${opening}${topic}${conversation}${panel}${song}${networking}
+  </div>`
+  return doc(`Host script – ${event.eventDate} – ${event.theme}`, HOST_CSS, body)
+}
+
+// ---------------------------------------------------------------------------------------------
+// 2. Participant programme (exactly one A4 page)
+
+const PROGRAMME_CSS = `${BASE_CSS}
+  @page { size: A4 portrait; margin: 9mm; }
+  .page { width: 192mm; height: 278mm; overflow: hidden; display: flex; flex-direction: column; gap: 2.5mm; font-size: 8.5pt; line-height: 1.3; }
+  @media screen { .page { width: 210mm; height: 296mm; padding: 9mm; } }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 4mm; border-bottom: 0.6mm solid #c9a227; padding-bottom: 1.5mm; }
+  header h1 { font-size: 17pt; line-height: 1.05; }
+  .kicker { margin: 0; font-size: 7pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #8a6d14; }
+  .date { margin: 0; color: #374151; font-size: 8.5pt; text-align: right; white-space: nowrap; }
+  .timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8mm 3mm; }
+  .timeline div { display: flex; gap: 1.5mm; }
+  .timeline .t { font-weight: 700; font-variant-numeric: tabular-nums; color: #0f2a24; }
+  .timeline .net { color: #4b5563; border-left: 0.4mm dashed #9ca3af; padding-left: 1.5mm; }
+  .card { border: 0.3mm solid #d6c48a; border-radius: 2mm; padding: 1.6mm 2.5mm; break-inside: avoid; margin-bottom: 2.5mm; }
+  h2 { font-size: 10.5pt; margin-bottom: 0.6mm; }
+  .shadow { display: grid; grid-template-columns: 1fr 20mm; gap: 3mm; margin-bottom: 0; }
+  .shadow .qr svg, .shadow .qr-placeholder { width: 20mm; height: 20mm; }
+  .shadow .qr p { margin: 0.6mm 0 0; font-size: 6.3pt; color: #6b7280; text-align: center; }
+  .shadow p { margin: 0 0 0.6mm; }
+  .k { font-weight: 700; color: #8a6d14; font-size: 7pt; letter-spacing: 0.06em; text-transform: uppercase; }
+  .twister { font-style: italic; }
+  .flow { flex: 1; min-height: 0; column-count: 2; column-gap: 4mm; column-fill: auto; overflow: hidden; }
+  p { margin: 0; }
+  .label { margin: 1mm 0 0.2mm; font-size: 7pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8a6d14; }
+  ul, ol { padding-left: 4mm; }
+  ol li, ul li { margin-bottom: 0.3mm; }
+  .vocab p { margin-bottom: 0.4mm; }
+  .vocab b { color: #0f2a24; }
+  .framing { font-style: italic; }
+`
+
+export function programmeHtml(event: ClubEvent, ctx: PrintContext): string {
+  const c = event.content
+  const rows = timeline(c)
+  const sh = c.shadowing
+  const op = c.opening
+  const versions = [op.groupType !== 'long' ? op.newcomers : null, op.groupType !== 'new' ? op.regulars : null].filter((v): v is OpeningVersion => Boolean(v))
+  // Short starters only: a few of each kind from the version(s) used at this event.
+  const openers = versions.flatMap((v) => v.openers).slice(0, 4)
+  const followUps = versions.flatMap((v) => v.followUps).slice(0, 3)
+
+  const body = `<div class="page" data-fit="The programme page">
+    <header><div><p class="kicker">Avalon English Club</p><h1>${esc(event.theme || 'Club session')}</h1></div><p class="date">${esc(longDate(event.eventDate))}</p></header>
+    <div class="timeline">${rows
+      .map((r) => `<div class="${r.id === 'networking' ? 'net' : ''}"><span class="t">${esc(r.start)}</span><span>${r.number !== null ? `${r.number}. ` : ''}${esc(r.title)}</span></div>`)
+      .join('')}</div>
+    <div class="card shadow"><div>
+      <h2>Shadowing ${esc(soundLabel(sh.phonemeId))}</h2>
+      <p><span class="k">Words</span> ${esc(sh.words.map((w) => w.text).join(' · '))}</p>
+      <p><span class="k">Minimal pairs</span> ${esc(sh.pairs.map((p) => `${p.a} – ${p.b}`).join(' · '))}</p>
+      <p><span class="k">Tongue twister</span> <span class="twister">${esc(sh.twister)}</span></p></div>
+      <div class="qr">${ctx.practiceQr}<p>Practise at home</p></div></div>
+    <div class="flow" data-fit="The programme's two columns">
+      <div class="card"><h2>Starting a conversation</h2>${list(openers)}${followUps.length ? `<p class="label">Following up</p>${list(followUps)}` : ''}</div>
+      <div class="card vocab"><h2>Words and phrases</h2>${c.topic.vocab.map((v) => `<p><b>${esc(v.term)}</b> – ${esc(v.meaning)}</p>`).join('')}</div>
+      <div class="card"><h2>Let’s talk</h2>${questions(c.conversation.questions, false)}</div>
+      <div class="card"><h2>Panel discussion</h2><p class="framing">${esc(c.panel.framing)}</p></div>
+    </div>
+  </div>`
+  return doc(`Programme – ${event.eventDate} – ${event.theme}`, PROGRAMME_CSS, body)
+}
+
+// ---------------------------------------------------------------------------------------------
+// 3. Situation cards (double-sided, three per sheet)
+
+const CARDS_CSS = `${BASE_CSS}
+  @page { size: A4 portrait; margin: 7mm; }
+  .sheet { width: 196mm; height: 282mm; display: grid; grid-template-rows: repeat(3, 1fr); gap: 2mm; break-after: page; overflow: hidden; }
+  .sheet:last-child { break-after: auto; }
+  @media screen { .sheet { width: 210mm; height: 296mm; padding: 7mm; } }
+  .row { display: grid; grid-template-columns: 36% 64%; border: 0.5mm solid var(--ink); border-radius: 3mm; overflow: hidden; min-height: 0; }
+  .row.blank { border: 0.3mm dashed #d1d5db; }
+  .role { background: var(--tint); border-right: 0.5mm solid var(--ink); padding: 2.5mm 3mm; display: flex; flex-direction: column; min-height: 0; overflow: hidden; font-size: 8.2pt; line-height: 1.27; }
+  .role p { margin: 0; }
+  .rolename { font-weight: 700; font-size: 13pt; line-height: 1; color: var(--ink); letter-spacing: 0.02em; }
+  .rolename .name { font-size: 9.5pt; font-weight: 500; color: #1f2937; letter-spacing: 0; }
+  .persona { font-weight: 700; font-size: 9.5pt; margin: 0.6mm 0 !important; color: #111827; }
+  .label { margin: 1mm 0 0 !important; font-size: 6.8pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+  .phrase { font-style: italic; }
+  .qr { margin-top: auto; display: flex; align-items: center; gap: 2mm; padding-top: 1mm; }
+  .qr svg, .qr .qr-placeholder { width: 15mm; height: 15mm; flex: none; }
+  .qr p { font-size: 6.3pt; line-height: 1.25; color: #4b5563; }
+  .dialogue-col { padding: 2.5mm 3.5mm; min-height: 0; overflow: hidden; }
+  .dialogue-col h2 { font-family: Inter, Arial, sans-serif; font-size: 10.5pt; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 2mm; margin-bottom: 1.5mm; }
+  .sit { display: inline-flex; align-items: center; justify-content: center; min-width: 5.5mm; height: 5.5mm; border: 0.35mm solid var(--ink); border-radius: 50%; font-size: 7.5pt; color: var(--ink); flex: none; }
+  .side { margin-left: auto; font-size: 7pt; font-weight: 700; letter-spacing: 0.08em; color: var(--ink); text-transform: uppercase; white-space: nowrap; }
+  ol.dialogue { list-style: none; padding: 0; margin: 0; }
+  ol.dialogue li { display: flex; gap: 1.8mm; margin-bottom: 0.9mm; font-size: 8.6pt; line-height: 1.3; color: #4b5563; }
+  ol.dialogue li.own { color: #111827; font-weight: 700; }
+  .badge { flex: none; display: inline-flex; width: 4.2mm; height: 4.2mm; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-size: 6.3pt; font-weight: 700; margin-top: 0.2mm; }
+  .badge-A { background: #1f3a6e; }
+  .badge-B { background: #b4232c; }
+`
+
+const CARD_THEME: Record<CardRole, { ink: string; tint: string }> = {
+  A: { ink: '#1f3a6e', tint: '#e8eef9' },
+  B: { ink: '#b4232c', tint: '#fbeaea' },
+}
+
+function cardRow(s: Situation | null, n: number, role: CardRole, ctx: PrintContext): string {
+  const { ink, tint } = CARD_THEME[role]
+  if (!s) return `<section class="row blank" style="--ink:#d1d5db;--tint:#fff"></section>`
+  const side = role === 'A' ? s.a : s.b
+  const qr = ctx.live ? (ctx.conversationQr[situationKey(s)] ?? PLACEHOLDER_QR) : PLACEHOLDER_QR
+  const label = `Situation ${n} · Role ${role}`
+  return `<section class="row" style="--ink:${ink};--tint:${tint}">
+    <div class="role" data-fit="${esc(label)} card">
+      <p class="rolename">ROLE ${role} <span class="name">${esc(side.name)}</span></p>
+      <p class="persona">${esc(side.persona)}</p>
+      <p>${esc(side.situation)}</p>
+      <p class="label">Your goal</p><p>${esc(side.goal)}</p>
+      <p class="label">Useful phrases</p>${side.phrases.filter(Boolean).map((p) => `<p class="phrase">“${esc(p)}”</p>`).join('')}
+      <div class="qr">${qr}<p>Scan to practise this conversation online. In the app you speak as Role A.</p></div>
+    </div>
+    <div class="dialogue-col" data-fit="${esc(label)} dialogue">
+      <h2><span class="sit">${n}</span>${esc(s.title)}<span class="side">Side ${role}</span></h2>
+      ${dialogueHtml(situationLines(s), role)}
+    </div>
+  </section>`
+}
+
+/** Sheets of three: page A (Role A of 1–3), page B (Role B of the same, same order); blank rows keep the order. */
+export function situationCardsHtml(event: ClubEvent, ctx: PrintContext): string {
+  const all = event.content.topic.situations
+  const sheets: string[] = []
+  for (let start = 0; start < Math.max(all.length, 1); start += 3) {
+    const group = [0, 1, 2].map((k) => all[start + k] ?? null)
+    for (const role of ['A', 'B'] as CardRole[]) {
+      sheets.push(`<div class="sheet">${group.map((s, k) => cardRow(s, start + k + 1, role, ctx)).join('')}</div>`)
+    }
+  }
+  return doc(`Situation cards – ${event.eventDate} – ${event.theme}`, CARDS_CSS, sheets.join('\n'))
+}
+
+/** Pages the cards print on (two per three situations). */
+export function cardPageCount(situations: number): number {
+  return Math.max(1, Math.ceil(situations / 3)) * 2
+}
+
+export function documentHtml(kind: ClubDocument, event: ClubEvent, ctx: PrintContext): string {
+  if (kind === 'host') return hostScriptHtml(event, ctx)
+  if (kind === 'programme') return programmeHtml(event, ctx)
+  return situationCardsHtml(event, ctx)
+}
