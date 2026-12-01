@@ -4,6 +4,8 @@ import type { ClubEvent } from '../../lib/clubEvents'
 import {
   CARDS_PRINT_NOTE,
   DOCUMENT_TITLES,
+  PROGRAMME_FIT_STEPS,
+  PROGRAMME_PAGE1_FITS,
   buildPrintContext,
   cardPageCount,
   documentHtml,
@@ -40,6 +42,8 @@ export default function PrintPreviewDialog({
   const [pages, setPages] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [ctx, setCtx] = useState<PrintContext | null>(null)
+  /** Programme only: which PROGRAMME_FIT_STEPS size page 1's columns use (raised until the page fits). */
+  const [fitStep, setFitStep] = useState(0)
 
   useEffect(() => {
     let alive = true
@@ -52,11 +56,11 @@ export default function PrintPreviewDialog({
             return { title: activity.title, artist: activity.artist, lyrics: activity.content.lyrics, content: activity.content }
           }
         : undefined
+    setFitStep(0)
     buildPrintContext(event, !printBlocker, loadLyrics)
       .then((built) => {
         if (!alive) return
         setCtx(built)
-        setHtml(documentHtml(kind, event, built))
       })
       .catch(() => alive && setError('The document couldn’t be built.'))
     return () => {
@@ -64,18 +68,30 @@ export default function PrintPreviewDialog({
     }
   }, [event, kind, printBlocker])
 
+  useEffect(() => {
+    if (ctx) setHtml(documentHtml(kind, event, ctx, { programmeFlowPt: PROGRAMME_FIT_STEPS[fitStep] }))
+  }, [ctx, fitStep, kind, event])
+
   async function onLoad() {
     const frame = frameRef.current
     if (!frame || !html) return
     setChecking(true)
+    let retrying = false
     try {
       const doc = await frameReady(frame)
-      setOverflow(findOverflow(doc))
+      const found = findOverflow(doc)
+      // Page 1 too full: try the next smaller column text before reporting anything.
+      if (kind === 'programme' && fitStep < PROGRAMME_FIT_STEPS.length - 1 && found.some((f) => PROGRAMME_PAGE1_FITS.includes(f))) {
+        retrying = true
+        setFitStep((n) => n + 1)
+        return
+      }
+      setOverflow(found)
       setPages(kind === 'host' ? null : doc.querySelectorAll('.sheet, .page').length)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Preview failed.')
     } finally {
-      setChecking(false)
+      if (!retrying) setChecking(false)
     }
   }
 
@@ -136,6 +152,9 @@ export default function PrintPreviewDialog({
               <CheckCircle2 className="h-4 w-4" /> Everything fits
               {pages !== null && expectedPages !== null && ` · ${pages} ${pages === 1 ? 'page' : 'pages'}${pages !== expectedPages ? ` (expected ${expectedPages})` : ''}`}.
             </p>
+          )}
+          {kind === 'programme' && fitStep > 0 && !checking && (
+            <p className="text-slate-600">Page 1 is full, so its two columns use {PROGRAMME_FIT_STEPS[fitStep]} pt text instead of {PROGRAMME_FIT_STEPS[0]} pt.</p>
           )}
         </div>
         <div className="min-h-0 flex-1 overflow-hidden bg-slate-200">
