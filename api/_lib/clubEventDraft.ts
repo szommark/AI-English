@@ -17,6 +17,7 @@ import {
   sanitizeOpening,
   sanitizePanel,
   sanitizeParticipants,
+  sanitizeExistingRole,
   sanitizeRole,
   sanitizeShadowing,
   sanitizeSituation,
@@ -26,6 +27,7 @@ import {
   type ConversationSection,
   type OpeningSection,
   type PanelSection,
+  type RoleSide,
   type ShadowingSection,
   type Situation,
   type SongSection,
@@ -190,20 +192,39 @@ Part 3 starts with about 3 minutes of topic work, then about 9 minutes of situat
 const ROLE_RULES = `- "a" and "b": the two role cards. "name": a first name (at most 20 characters). "persona": 2 to 4 words, like "The new neighbour" (at most 36 characters). "situation": in the second person ("You…"), at most 150 characters. "goal": one short sentence, at most 90 characters. "phrases": exactly 2 useful phrases that this role can use, each at most 55 characters.
 - Role A is the person the learner plays on the platform (they usually start the conversation and want something); role B is the other person. Give B some information A has to find out, so the talk has a purpose.`
 
-function situationPrompt(ctx: DraftContext, current: Situation, others: string[]): Prompt {
+/** Keeps what is already filled in; only empty fields take the draft (the autofill's gaps). */
+function keepFilled(current: RoleSide, draft: RoleSide): RoleSide {
+  const phrases = current.phrases.filter((p) => p.trim())
+  return {
+    ...draft,
+    persona: current.persona.trim() ? current.persona : draft.persona,
+    situation: current.situation.trim() ? current.situation : draft.situation,
+    phrases: phrases.length >= CLUB_LIMITS.cardPhrases ? current.phrases : [...phrases, ...draft.phrases.filter((p) => p.trim() && !phrases.includes(p))].slice(0, CLUB_LIMITS.cardPhrases),
+  }
+}
+
+function situationPrompt(ctx: DraftContext, current: Situation, others: string[], fillGaps: boolean): Prompt {
   if (current.kind === 'existing') {
     const scenario = getScenario(current.scenarioId)
     if (!scenario) throw new HttpError(400, { error: 'unknown_scenario' })
     const bSpeaker = scenario.rehearsalScript.find((l) => l.speaker !== 'You')?.speaker ?? ''
+    // Cards for a Conversational English scenario carry no name and no goal.
     const system = `${header(ctx)}
-{"a": {"name": "...", "persona": "...", "situation": "...", "goal": "...", "phrases": ["...", "..."]}, "b": {"name": "...", "persona": "...", "situation": "...", "goal": "...", "phrases": ["...", "..."]}}
+{"a": {"persona": "...", "situation": "...", "phrases": ["...", "..."]}, "b": {"persona": "...", "situation": "...", "phrases": ["...", "..."]}}
 
-Write printed role cards for an existing dialogue (input "dialogue": A is the learner, B the other speaker, called "${bSpeaker}" in the script). The cards must fit the dialogue exactly: same facts, same names (use a name from the dialogue when it has one; if B is only a job title, give B a first name), same goals.
-${ROLE_RULES}`
+Write printed role cards for an existing dialogue (input "dialogue": A is the learner, B the other speaker, called "${bSpeaker}" in the script). The cards must fit the dialogue exactly: same facts, same situation. No names and no goals on the cards.
+- "persona": who this person is, 2 to 4 words without a name, like "The hotel guest" or "The receptionist" (at most 36 characters).
+- "situation": in the second person ("You…"), at most 200 characters: where you are, what is happening and what you want or have to do.
+- "phrases": exactly 2 useful phrases that this role says or could say in this conversation, each at most 55 characters.
+- Role A is the learner (the "You" lines); role B is the other speaker.`
     return {
       system,
       input: { title: current.title || scenario.title, description: scenario.description, dialogue: existingDialogue(current.scenarioId) },
-      merge: (reply) => ({ ...current, a: sanitizeRole(reply.a), b: sanitizeRole(reply.b) }),
+      merge: (reply) => {
+        const a = sanitizeExistingRole(reply.a)
+        const b = sanitizeExistingRole(reply.b)
+        return { ...current, a: fillGaps ? keepFilled(current.a, a) : a, b: fillGaps ? keepFilled(current.b, b) : b }
+      },
     }
   }
   if (current.locked) throw new HttpError(409, { error: 'locked' })
@@ -283,6 +304,8 @@ export interface DraftRequest {
   current: unknown
   /** 'situation' only: the other situations' titles. */
   others: string[]
+  /** 'situation' for a Conversational English scenario: fill only the empty fields (the autofill's gaps). */
+  fillGaps: boolean
 }
 
 export function parseDraftRequest(body: unknown): DraftRequest {
@@ -299,6 +322,7 @@ export function parseDraftRequest(body: unknown): DraftRequest {
     context: { theme, level, participants },
     current: b.current,
     others: strings(b.others).map((t) => clip(t, CLUB_LIMITS.title)).filter(Boolean).slice(0, CLUB_LIMITS.situationsMax),
+    fillGaps: b.fillGaps === true,
   }
 }
 
@@ -314,7 +338,7 @@ export function buildDraftPrompt(req: DraftRequest): Prompt {
     case 'situation': {
       const situation = sanitizeSituation(current)
       if (!situation) throw new HttpError(400, { error: 'invalid_situation' })
-      return situationPrompt(ctx, situation, req.others)
+      return situationPrompt(ctx, situation, req.others, req.fillGaps)
     }
     case 'conversation':
       return conversationPrompt(ctx, sanitizeConversation(current))

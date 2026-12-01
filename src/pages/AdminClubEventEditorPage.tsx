@@ -189,23 +189,28 @@ export default function AdminClubEventEditorPage() {
     what: string
     apply: (content: ClubEventContent, draft: T) => ClubEventContent
     others?: string[]
+    /** Automatic fill of a Conversational English card's empty fields: no question, no theme needed. */
+    fillGaps?: boolean
+    themeFallback?: string
   }) {
     if (!event) return
-    if (!event.theme.trim()) {
+    const theme = event.theme.trim() || opts.themeFallback || ''
+    if (!theme) {
       setDraftErrors((d) => ({ ...d, [opts.key]: 'Set the theme first: the AI drafts from the theme, level and group size.' }))
       return
     }
-    if (opts.hasContent && !confirmRedraft(opts.what)) return
+    if (!opts.fillGaps && opts.hasContent && !confirmRedraft(opts.what)) return
     setDrafting(opts.key)
     setDraftErrors((d) => ({ ...d, [opts.key]: '' }))
     try {
       const draft = await draftClubSection<T>({
         section: opts.section,
-        theme: event.theme,
+        theme,
         level: event.level,
         participants: event.expectedParticipants,
         current: opts.current,
         others: opts.others,
+        fillGaps: opts.fillGaps,
       })
       setContent((content) => opts.apply(content, draft))
     } catch (err) {
@@ -215,10 +220,13 @@ export default function AdminClubEventEditorPage() {
     }
   }
 
-  function draftSituation(key: string) {
-    const s = c.topic.situations.find((x) => situationKey(x) === key)
+  /** fill: the picked conversation itself (not in state yet), drafting only its empty fields. */
+  function draftSituation(key: string, fill?: Situation) {
+    const s = fill ?? c.topic.situations.find((x) => situationKey(x) === key)
     if (!s) return
     runDraft<Situation | null>({
+      fillGaps: Boolean(fill),
+      themeFallback: s.title,
       key: `situation:${key}`,
       section: 'situation',
       current: s,
@@ -444,6 +452,7 @@ export default function AdminClubEventEditorPage() {
           onDraftSituation={draftSituation}
           draftingKey={drafting}
           draftErrors={draftErrors}
+          onAutofill={(s) => draftSituation(situationKey(s), s)}
           ensureSaved={async () => !dirty || Boolean(await save())}
           onPhotoPath={(conversationId, photoPath) =>
             // Stored on the conversation, not in the event's text: no unsaved change.

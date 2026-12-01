@@ -6,12 +6,14 @@ import {
   CLUB_LIMITS,
   existingDialogue,
   existingScriptProblem,
+  existingRoleGaps,
   existingSituation,
   newConversationId,
   newSituation,
   situationKey,
   situationProblems,
   type DialogueLine,
+  type ExistingSituation,
   type NewSituation,
   type RoleSide,
   type Situation,
@@ -117,25 +119,35 @@ function NewConversationForm({ onCreate }: { onCreate: (voice: VoiceGender) => v
   )
 }
 
-function RoleEditor({ role, value, onChange, disabled }: { role: 'A' | 'B'; value: RoleSide; onChange: (v: RoleSide) => void; disabled: boolean }) {
+/** One side's card. A Conversational English situation's card has no name and no goal. */
+function RoleEditor({ role, value, onChange, disabled, existing = false }: { role: 'A' | 'B'; value: RoleSide; onChange: (v: RoleSide) => void; disabled: boolean; existing?: boolean }) {
   const set = (patch: Partial<RoleSide>) => onChange({ ...value, ...patch })
+  const persona = (
+    <Field label="Persona">
+      <TextInput value={value.persona} onChange={(persona) => set({ persona })} max={CLUB_LIMITS.persona} placeholder={role === 'A' ? 'The hotel guest' : 'The receptionist'} disabled={disabled} />
+    </Field>
+  )
   return (
     <div className={`space-y-2 rounded-lg border p-3 ${role === 'A' ? 'border-blue-200 bg-blue-50/40' : 'border-rose-200 bg-rose-50/40'}`}>
       <p className={`text-xs font-bold uppercase tracking-wide ${role === 'A' ? 'text-blue-800' : 'text-rose-800'}`}>Role {role}</p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Field label="Name">
-          <TextInput value={value.name} onChange={(name) => set({ name })} max={CLUB_LIMITS.name} disabled={disabled} />
-        </Field>
-        <Field label="Persona">
-          <TextInput value={value.persona} onChange={(persona) => set({ persona })} max={CLUB_LIMITS.persona} placeholder="The new neighbour" disabled={disabled} />
-        </Field>
-      </div>
+      {existing ? (
+        persona
+      ) : (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Field label="Name">
+            <TextInput value={value.name} onChange={(name) => set({ name })} max={CLUB_LIMITS.name} disabled={disabled} />
+          </Field>
+          {persona}
+        </div>
+      )}
       <Field label="Situation">
-        <TextArea value={value.situation} onChange={(situation) => set({ situation })} max={CLUB_LIMITS.situation} rows={2} disabled={disabled} />
+        <TextArea value={value.situation} onChange={(situation) => set({ situation })} max={existing ? CLUB_LIMITS.existingSituation : CLUB_LIMITS.situation} rows={existing ? 3 : 2} disabled={disabled} />
       </Field>
-      <Field label="Goal">
-        <TextInput value={value.goal} onChange={(goal) => set({ goal })} max={CLUB_LIMITS.goal} disabled={disabled} />
-      </Field>
+      {!existing && (
+        <Field label="Goal">
+          <TextInput value={value.goal} onChange={(goal) => set({ goal })} max={CLUB_LIMITS.goal} disabled={disabled} />
+        </Field>
+      )}
       <div className="grid gap-2 sm:grid-cols-2">
         {[0, 1].map((i) => (
           <Field key={i} label={`Useful phrase ${i + 1}`}>
@@ -286,8 +298,8 @@ function SituationEditor({
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <RoleEditor role="A" value={value.a} onChange={(a) => onChange({ ...value, a })} disabled={locked} />
-        <RoleEditor role="B" value={value.b} onChange={(b) => onChange({ ...value, b })} disabled={locked} />
+        <RoleEditor role="A" value={value.a} onChange={(a) => onChange({ ...value, a })} disabled={locked} existing={value.kind === 'existing'} />
+        <RoleEditor role="B" value={value.b} onChange={(b) => onChange({ ...value, b })} disabled={locked} existing={value.kind === 'existing'} />
       </div>
 
       <div className="space-y-1.5">
@@ -312,6 +324,7 @@ export default function TopicSection({
   onDraftSituation,
   draftingKey,
   draftErrors,
+  onAutofill,
   ensureSaved,
   onPhotoPath,
 }: {
@@ -320,6 +333,7 @@ export default function TopicSection({
   onDraftSituation: (key: string) => void
   draftingKey: string | null
   draftErrors: Record<string, string>
+  onAutofill: (s: ExistingSituation) => void
   ensureSaved: () => Promise<boolean>
   onPhotoPath: (conversationId: string, path: string) => void
 }) {
@@ -394,6 +408,8 @@ export default function TopicSection({
               taken={taken}
               onPick={(id) => {
                 const s = existingSituation(id)
+                // Filled from the conversation; the AI drafts only what it doesn't have.
+                if (s && existingRoleGaps(s).length) onAutofill(s)
                 if (s) setSituations([...value.situations, s])
               }}
             />

@@ -121,6 +121,7 @@ export async function draftClubSection<T>(input: {
   participants: number
   current: unknown
   others?: string[]
+  fillGaps?: boolean
 }): Promise<T> {
   const body = await request<{ draft: T }>(`${base}club-event-draft`, { method: 'POST', body: JSON.stringify(input) })
   return body.draft
