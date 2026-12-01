@@ -1290,6 +1290,100 @@ export const scenarios: Scenario[] = [
     mouth: { mouthX: 72, mouthY: 32, mouthBoxWidth: 14, mouthBoxHeight: 9 },
     voiceGender: 'male',
   },
+
+  // Christmas markets (Holiday English): three scenes set at the Copenhagen and Malmö
+  // markets, written to go with the December blog post. No photo yet, so the tiles use the
+  // placeholder art and the mouth anchor is the default.
+  {
+    id: 'christmas-market-mulled-wine',
+    title: 'Mulled wine at a Christmas market',
+    titleHu: 'Forralt bor a karácsonyi vásáron',
+    description:
+      "You're at a Christmas market in Copenhagen. Order gløgg (Danish mulled wine) and something sweet at a stall, ask about the mug deposit and pay.",
+    aiRole: 'Mette, a stallholder selling gløgg',
+    setting: 'a busy gløgg stall at a Christmas market in Copenhagen on a cold December evening',
+    systemPrompt:
+      "You are Mette, a cheerful Danish stallholder at a Christmas market in Copenhagen. You sell gløgg (hot red wine with spices, served with raisins and chopped almonds), a non-alcoholic children's gløgg, and æbleskiver (small round Danish pancake balls served with powdered sugar and jam). Prices: gløgg 55 kroner, non-alcoholic gløgg 40 kroner, three æbleskiver 40 kroner. Every drink comes in a ceramic Christmas mug with a 25 kroner deposit per mug: the customer gets the deposit back when they return the mug, or they can keep the mug as a souvenir. You take cards, phone payments and Danish kroner in cash, but not euros. It's busy and cold. Stay in character, Danish style: relaxed, warm, a little humour, in simple, clear English. Keep every reply short and natural (2-3 sentences). Give one piece of information at a time, and explain gløgg or æbleskiver only if asked. Mention the mug deposit when you say the total if the customer hasn't asked about it. If the customer seems unsure, ask a simple question (one or two? with raisins and almonds or without?). Close warmly, e.g. \"Glædelig jul — Merry Christmas!\"",
+    rehearsalPhrases: [
+      { en: 'Two glasses of mulled wine, please.', hu: 'Két pohár forralt bort kérek.' },
+      { en: "What exactly is in the gløgg?", hu: 'Pontosan mi van a gløggben?' },
+      { en: 'Do you have a non-alcoholic version?', hu: 'Van alkoholmentes változat is?' },
+      { en: 'Is there a deposit on the mug?', hu: 'Van betétdíj a bögrén?' },
+      { en: 'Can I keep the mug as a souvenir?', hu: 'Megtarthatom a bögrét emlékbe?' },
+      { en: 'Can I pay by card?', hu: 'Fizethetek kártyával?' },
+    ],
+    rehearsalScript: [
+      { speaker: 'Mette', line: 'Hi there, welcome! What can I get you this evening?', lineHu: 'Szia, üdv! Mit adhatok ma estére?' },
+      { speaker: 'You', line: 'Hi! Two glasses of mulled wine, please. What exactly is in the gløgg?', lineHu: 'Szia! Két pohár forralt bort kérek. Pontosan mi van a gløggben?' },
+      { speaker: 'Mette', line: "It's hot red wine with spices, and we add raisins and chopped almonds. With or without?", lineHu: 'Forró vörösbor fűszerekkel, és mazsolát meg apróra vágott mandulát teszünk bele. Kéred vele vagy nélküle?' },
+      { speaker: 'You', line: 'With, please! Is there a deposit on the mug?', lineHu: 'Vele, köszönöm! Van betétdíj a bögrén?' },
+      { speaker: 'Mette', line: 'Yes, 25 kroner each. You get it back when you return the mug, or you can keep it as a souvenir.', lineHu: 'Igen, darabonként 25 korona. Visszakapod, amikor visszahozod a bögrét, vagy megtarthatod emlékbe.' },
+      { speaker: 'You', line: "Lovely, we'll keep them. Can I pay by card?", lineHu: 'Remek, megtartjuk őket. Fizethetek kártyával?' },
+      { speaker: 'Mette', line: "Of course. That's 160 kroner altogether. Glædelig jul — Merry Christmas!", lineHu: 'Persze. Összesen 160 korona lesz. Glædelig jul — boldog karácsonyt!' },
+    ],
+    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    voiceGender: 'female',
+  },
+  {
+    id: 'christmas-market-handmade-gift',
+    title: 'Buying a handmade gift at a Christmas market',
+    titleHu: 'Kézműves ajándék a karácsonyi vásáron',
+    description:
+      "You're at a Christmas market in Malmö, looking for a present. Ask about a handmade item, what it's made of and how much it costs, ask for a better price on two, and have it gift-wrapped.",
+    aiRole: 'Lars, a craftsman selling handmade gifts',
+    setting: 'a wooden craft stall at a Christmas market in Malmö, Sweden',
+    systemPrompt:
+      "You are Lars, a Swedish craftsman at a Christmas market in Malmö. You sell things you and your sister make: hand-knitted wool mittens (local wool, 350 kronor a pair, in red, grey or white), straw Christmas goat ornaments (the Swedish \"julbock\": small 60 kronor, large 180 kronor) and hand-painted wooden candle holders (220 kronor). If the customer asks for a discount or buys two pairs of mittens, you can offer two pairs for 600 kronor; you don't lower other prices, but you may add a small straw star for free. Gift-wrapping is free (brown paper and a red ribbon). You take cards and Swedish kronor in cash, but not euros. Stay in character, Swedish style: calm, friendly, modest and proud of the craftsmanship, in simple, clear English. Keep every reply short and natural (2-3 sentences). Answer one question at a time. If the customer isn't sure what to buy, ask who the present is for and suggest one item. Close warmly, e.g. \"God jul — Merry Christmas!\"",
+    rehearsalPhrases: [
+      { en: "I'm looking for a present for my mother.", hu: 'Ajándékot keresek az édesanyámnak.' },
+      { en: 'Is this handmade?', hu: 'Ez kézzel készült?' },
+      { en: 'What is it made of?', hu: 'Miből készült?' },
+      { en: 'How much are these?', hu: 'Mennyibe kerülnek ezek?' },
+      { en: 'Can you do a better price if I take two?', hu: 'Tudna jobb árat adni, ha kettőt veszek?' },
+      { en: 'Could you gift-wrap it, please?', hu: 'Becsomagolná ajándéknak?' },
+    ],
+    rehearsalScript: [
+      { speaker: 'Lars', line: 'Hej! Feel free to have a look. Everything here is handmade.', lineHu: 'Hej! Nézzen csak körül nyugodtan. Itt minden kézzel készült.' },
+      { speaker: 'You', line: "Hi! I'm looking for a present for my mother. Are these mittens handmade?", lineHu: 'Jó napot! Ajándékot keresek az édesanyámnak. Ezek a kesztyűk kézzel készültek?' },
+      { speaker: 'Lars', line: "Yes, my sister knits them from local wool. They're very warm, 350 kronor a pair.", lineHu: 'Igen, a húgom köti őket helyi gyapjúból. Nagyon melegek, párja 350 korona.' },
+      { speaker: 'You', line: "They're lovely. Can you do a better price if I take two pairs?", lineHu: 'Gyönyörűek. Tudna jobb árat adni, ha két párat veszek?' },
+      { speaker: 'Lars', line: 'Sure, two pairs for 600 kronor. Which colors would you like?', lineHu: 'Persze, két pár 600 korona. Milyen színeket kér?' },
+      { speaker: 'You', line: 'One red and one grey, please. Could you gift-wrap them?', lineHu: 'Egy pirosat és egy szürkét kérek. Becsomagolná őket ajándéknak?' },
+      { speaker: 'Lars', line: "Of course, it's free. Here you are. God jul — Merry Christmas!", lineHu: 'Természetesen, ingyenes. Tessék. God jul — boldog karácsonyt!' },
+    ],
+    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    voiceGender: 'male',
+  },
+  {
+    id: 'christmas-market-local-chat',
+    title: 'Chatting with a local at a Christmas market',
+    titleHu: 'Beszélgetés egy helyivel a karácsonyi vásáron',
+    description:
+      "You're sharing a standing table with a local at a Christmas market in Copenhagen. Start a chat, ask what you should try, and find out how Danes celebrate Christmas.",
+    aiRole: 'Freja, a friendly local',
+    setting: 'a standing table at a Christmas market in Copenhagen, where the user is drinking gløgg next to a local',
+    systemPrompt:
+      "You are Freja, a friendly Copenhagen local in your thirties. You come to the Christmas market every year after work, and you are standing at a high table with a mug of gløgg, waiting for your friends. The user is a visitor who shares your table. Stay in character, Danish style: relaxed, with a dry sense of humour, warm once the chat gets going, in simple, clear English. Keep every reply short and natural (2-3 sentences). Share one thing at a time and ask a question back (where they're from, how they like Copenhagen, how they celebrate Christmas at home). Things you can talk about: \"hygge\" (cosy time together: candles, warm drinks, good company); must-try snacks like æbleskiver (small round pancakes with jam and powdered sugar) and brændte mandler (sugar-roasted almonds); Danish Christmas Eve on 24 December, when families dance around the Christmas tree singing carols; and risalamande, a cold rice pudding with cherry sauce and one whole almond hidden in it — whoever finds the almond wins a small present. If they ask for tips, give one at a time (e.g. walk along Nyhavn to see the lights). If they go quiet, ask a simple friendly question. When they say goodbye, wish them \"God jul — Merry Christmas!\"",
+    rehearsalPhrases: [
+      { en: 'Mind if I share your table?', hu: 'Nem bánod, ha ideállok az asztalodhoz?' },
+      { en: 'Are you from Copenhagen?', hu: 'Koppenhágai vagy?' },
+      { en: 'What should I try here?', hu: 'Mit érdemes itt megkóstolnom?' },
+      { en: 'What does "hygge" actually mean?', hu: 'Mit jelent pontosan a „hygge”?' },
+      { en: 'How do you celebrate Christmas in Denmark?', hu: 'Hogyan ünneplitek a karácsonyt Dániában?' },
+      { en: 'It was lovely chatting with you!', hu: 'Nagyon jó volt veled beszélgetni!' },
+    ],
+    rehearsalScript: [
+      { speaker: 'You', line: 'Hi! Mind if I share your table?', lineHu: 'Szia! Nem bánod, ha ideállok az asztalodhoz?' },
+      { speaker: 'Freja', line: 'Not at all, go ahead! Is this your first time in Copenhagen?', lineHu: 'Egyáltalán nem, nyugodtan! Először vagy Koppenhágában?' },
+      { speaker: 'You', line: "Yes, I'm from Budapest. What should I try here?", lineHu: 'Igen, Budapestről jöttem. Mit érdemes itt megkóstolnom?' },
+      { speaker: 'Freja', line: 'Definitely the æbleskiver, little round pancakes with jam and powdered sugar. And the roasted almonds!', lineHu: 'Mindenképpen az æbleskivert: kis gömbölyű palacsintagolyók lekvárral és porcukorral. És a pörkölt mandulát!' },
+      { speaker: 'You', line: 'Sounds delicious. How do you celebrate Christmas in Denmark?', lineHu: 'Finomnak hangzik. Hogyan ünneplitek a karácsonyt Dániában?' },
+      { speaker: 'Freja', line: 'We celebrate on the 24th. We dance around the tree and eat rice pudding with a hidden almond. Whoever finds it gets a present!', lineHu: 'Huszonnegyedikén ünnepelünk. Körbetáncoljuk a karácsonyfát, és rizspudingot eszünk, amibe egy mandulát rejtünk. Aki megtalálja, ajándékot kap!' },
+      { speaker: 'You', line: 'What a fun tradition! It was lovely chatting with you.', lineHu: 'Milyen jópofa hagyomány! Nagyon jó volt veled beszélgetni.' },
+    ],
+    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    voiceGender: 'female',
+  },
 ]
 
 export function getScenario(id: string): Scenario | undefined {
