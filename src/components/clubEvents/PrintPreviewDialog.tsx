@@ -48,7 +48,8 @@ export default function PrintPreviewDialog({
       kind === 'programme'
         ? async (id) => {
             const { activity } = await fetchLyricsLibraryActivity(id)
-            return { title: activity.title, artist: activity.artist, lyrics: activity.content.lyrics }
+            // The whole task: its gaps and worksheet settings decide how the lyrics print.
+            return { title: activity.title, artist: activity.artist, lyrics: activity.content.lyrics, content: activity.content }
           }
         : undefined
     buildPrintContext(event, !printBlocker, loadLyrics)

@@ -562,7 +562,7 @@ export default function AdminClubEventEditorPage() {
             </button>
           ))}
         </div>
-        <p className="text-xs text-slate-500">Situation cards: {CARDS_PRINT_NOTE} The gap-fill worksheet prints from the lyrics tool.</p>
+        <p className="text-xs text-slate-500">Situation cards: {CARDS_PRINT_NOTE} The programme’s second page is the song’s gap-fill, as set in its lyrics activity.</p>
       </section>
 
       {preview && <PrintPreviewDialog event={event} kind={preview} printBlocker={printBlocker} onClose={() => setPreview(null)} />}

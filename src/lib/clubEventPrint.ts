@@ -3,7 +3,18 @@ import { getPhoneme } from '../data/phonemes'
 import { QR_SITE_URL } from './qrTracking'
 import { scenarioConversationLink } from './roleCardPrint'
 import { PRINT_FONTS, escHtml as esc } from './printFrame'
-import { tokenizeLyrics } from './lyricsGapFill'
+import {
+  buildGapGroups,
+  buildWordBank,
+  choiceOptions,
+  defaultInstructions,
+  gapHint,
+  groupsByWord,
+  lineSegments,
+  tokenizeLyrics,
+  type GapGroup,
+  type LyricsActivityContent,
+} from './lyricsGapFill'
 import {
   PART_TITLES,
   clubPracticePath,
@@ -53,6 +64,8 @@ export interface PrintSong {
   title: string
   artist: string
   lyrics: string
+  /** The lyrics activity itself: its gaps and worksheet settings print the lyrics as in the task. */
+  content?: LyricsActivityContent
 }
 
 /** Loads a lyrics activity by id (the lyrics tool's library call); null when it can't be read. */
@@ -162,7 +175,7 @@ const HOST_DOES: Record<string, string[]> = {
   ],
   conversation: ['One-to-one or in groups of three. Move from the easy, personal questions to the opinion questions.'],
   panel: ['Choose 3–4 panellists and read out the framing statement. Then open it up to questions from the audience.'],
-  song: ['Play the song and hand out the gap-fill worksheet (print it from the lyrics tool). Then talk about the questions.'],
+  song: ['Play the song: participants fill in the gaps on the lyrics page of their programme (answers with the activity in the lyrics tool). Then talk about the questions.'],
 }
 
 function hostDoes(id: string): string {
@@ -387,7 +400,14 @@ const PROGRAMME_CSS = `${BASE_CSS}
   .lyrics.two { column-count: 2; column-gap: 7mm; column-rule: 0.3mm solid #e9d28a; column-fill: auto; }
   .lyrics p { break-inside: avoid; }
   .lyrics .hd { font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 0.8em; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #8a6d14; margin-top: 1.2mm; }
-  .lyrics .gap { height: 0.9em; }
+  .lyrics .stanza { height: 0.9em; }
+  .lyrics.gapped p { line-height: 1.75; }
+  .lyrics .gap { white-space: nowrap; }
+  .lyrics .blank { letter-spacing: 0.06em; }
+  .lyrics .choice { border: 0.25mm solid #8a6d14; border-radius: 1mm; padding: 0 1mm; font-size: 0.9em; }
+  .lyrics sup.n, .bank sup.n { font-size: 0.65em; font-weight: 700; color: #8a6d14; margin-right: 0.4mm; }
+  .instructions { margin: 0 2mm 1.5mm; font-weight: 600; }
+  .bank { display: flex; flex-wrap: wrap; gap: 0.8mm 4mm; border: 0.35mm solid #c9a227; border-radius: 1.5mm; padding: 1.5mm 3mm; margin: 0 2mm 2mm; }
 `
 
 function programmeFrame(dataFit: string, content: string): string {
@@ -403,17 +423,57 @@ function lyricsFontPt(rowsPerColumn: number): number {
   return 6.6
 }
 
+/**
+ * The song as in its lyrics task: the activity's gaps, shown the way its worksheet shows them
+ * (blanks with the chosen hint, a word bank, or multiple-choice options; numbered if the task
+ * numbers them), with its instructions. No answer key: this page is the participants'.
+ * Without gaps (or without the activity's content) the lyrics print in full.
+ */
+function gappedLyrics(song: PrintSong): { lines: { kind: 'blank' | 'header' | 'lyric'; html: string }[]; instructions: string; bank: string } {
+  const doc = tokenizeLyrics(song.lyrics)
+  const content = song.content
+  const plain = (kind: 'blank' | 'header' | 'lyric', tokens: { text: string }[]) => ({ kind, html: esc(tokens.map((t) => t.text).join('')) })
+  if (!content || !content.gaps.length) {
+    return { lines: doc.lines.map((l) => plain(l.kind, l.tokens)), instructions: '', bank: '' }
+  }
+  const { sheet } = content
+  const groups = buildGapGroups(doc, content.gaps, sheet.phraseGaps)
+  const byWord = groupsByWord(groups)
+  const seed = content.auto.seed
+  const label = (g: GapGroup) => (sheet.numberGaps ? `<sup class="n">${g.number}</sup>` : '')
+  const gapHtml = (g: GapGroup) =>
+    sheet.answerMode === 'choice'
+      ? `<span class="gap">${label(g)}<span class="choice">${choiceOptions(g, groups, content.distractors, sheet.choiceCount, seed).map(esc).join(' / ')}</span></span>`
+      : `<span class="gap">${label(g)}<span class="blank">${esc(gapHint(g.answer, sheet.hintStyle))}</span></span>`
+  const lines = doc.lines.map((line) => {
+    if (line.kind !== 'lyric') return plain(line.kind, line.tokens)
+    const html = lineSegments(line, byWord)
+      .map((seg) => (seg.kind === 'gap' ? gapHtml(seg.group) : esc(seg.text)))
+      .join('')
+    return { kind: 'lyric' as const, html }
+  })
+  const bank =
+    sheet.answerMode === 'wordBank' && groups.length
+      ? `<div class="bank" data-fit="The word bank">${buildWordBank(groups, sheet, seed).map((w) => `<span>${esc(w)}</span>`).join('')}</div>`
+      : ''
+  return { lines, instructions: sheet.instructions.trim() || defaultInstructions(sheet.answerMode), bank }
+}
+
 function lyricsPage(event: ClubEvent, song: PrintSong): string {
-  const lines = tokenizeLyrics(song.lyrics).lines.map((l) => ({ kind: l.kind, text: l.tokens.map((t) => t.text).join('') }))
+  const { lines, instructions, bank } = gappedLyrics(song)
+  const gapped = Boolean(instructions)
   // Trim blank lines at either end; keep one blank line between stanzas.
   while (lines.length && lines[0].kind === 'blank') lines.shift()
   while (lines.length && lines[lines.length - 1].kind === 'blank') lines.pop()
   const shown = lines.filter((l, i) => !(l.kind === 'blank' && lines[i - 1]?.kind === 'blank'))
   const twoColumns = shown.length > 30
-  const fontPt = lyricsFontPt(Math.ceil(shown.length / (twoColumns ? 2 : 1)))
+  // Gapped lines are taller (room to write) and the instructions and bank take space too.
+  const rows = Math.ceil(shown.length / (twoColumns ? 2 : 1))
+  const fontPt = lyricsFontPt(gapped ? Math.ceil(rows * 1.3) + (bank ? 4 : 0) : rows)
   const body = shown
-    .map((l) => (l.kind === 'blank' ? '<p class="gap"></p>' : l.kind === 'header' ? `<p class="hd">${esc(l.text.trim())}</p>` : `<p>${esc(l.text)}</p>`))
+    .map((l) => (l.kind === 'blank' ? '<p class="stanza"></p>' : l.kind === 'header' ? `<p class="hd">${l.html.trim()}</p>` : `<p>${l.html}</p>`))
     .join('')
+  const intro = gapped ? `<p class="instructions" style="font-size:${fontPt}pt">${esc(instructions)}</p>${bank ? bank.replace('class="bank"', `class="bank" style="font-size:${fontPt}pt"`) : ''}` : ''
   const songQuestions = event.content.song.questions.filter((q) => q.trim())
   return programmeFrame(
     'The lyrics page',
@@ -421,7 +481,8 @@ function lyricsPage(event: ClubEvent, song: PrintSong): string {
       song.artist ? `<p class="date">${esc(song.artist)}</p>` : ''
     }</header>
     ${DECO_DIVIDER}
-    <div class="lyrics${twoColumns ? ' two' : ''}" style="font-size:${fontPt}pt" data-fit="The song lyrics">${body}</div>
+    ${intro}
+    <div class="lyrics${twoColumns ? ' two' : ''}${gapped ? ' gapped' : ''}" style="font-size:${fontPt}pt" data-fit="The song lyrics">${body}</div>
     ${songQuestions.length ? `<div class="card" style="margin-bottom:0"><h2>Let’s talk about the song</h2>${list(songQuestions)}</div>` : ''}`,
   )
 }
@@ -465,60 +526,75 @@ export function programmePageCount(ctx: Pick<PrintContext, 'song'>): number {
 // ---------------------------------------------------------------------------------------------
 // 3. Situation cards (double-sided, three per sheet)
 
+/** Role A in the club green, Role B in a deep burgundy, on cream; "ROLE A/B" and "SIDE A/B" labels keep them apart in black and white. */
+const CARD_THEME: Record<CardRole, { ink: string; soft: string }> = {
+  A: { ink: '#0f2a24', soft: '#f6f1e1' },
+  B: { ink: '#6e1f2b', soft: '#f8ede8' },
+}
+
 const CARDS_CSS = `${BASE_CSS}
   @page { size: A4 portrait; margin: 7mm; }
   .sheet { width: 196mm; height: 282mm; display: grid; grid-template-rows: repeat(3, 1fr); gap: 2mm; break-after: page; overflow: hidden; }
   .sheet:last-child { break-after: auto; }
   @media screen { .sheet { width: 210mm; height: 296mm; padding: 7mm; } }
-  .row { display: grid; grid-template-columns: 36% 64%; border: 0.5mm solid var(--ink); border-radius: 3mm; overflow: hidden; min-height: 0; }
-  .row.blank { border: 0.3mm dashed #d1d5db; }
-  .role { background: var(--tint); border-right: 0.5mm solid var(--ink); padding: 2.5mm 3mm; display: flex; flex-direction: column; min-height: 0; overflow: hidden; font-size: 8.2pt; line-height: 1.27; }
+  /* Art Deco card: gold double frame with stepped corners, as on the programme. */
+  .row { position: relative; border: 0.7mm solid ${GOLD}; padding: 0.8mm; min-height: 0; overflow: hidden; background: #fff; }
+  .row.blank { border: 0.3mm dashed #e3d39a; padding: 0; }
+  .rowin { position: relative; height: 100%; border: 0.25mm solid ${GOLD}; display: grid; grid-template-columns: 36% 64%; overflow: hidden; }
+  .row .corner { position: absolute; width: 4.2mm; height: 4.2mm; z-index: 2; }
+  .row .c0 { left: 0.5mm; top: 0.5mm; } .row .c1 { right: 0.5mm; top: 0.5mm; } .row .c2 { right: 0.5mm; bottom: 0.5mm; } .row .c3 { left: 0.5mm; bottom: 0.5mm; }
+  .role { background: var(--soft); border-right: 0.25mm solid ${GOLD}; padding: 0 3mm 2.2mm; display: flex; flex-direction: column; min-height: 0; overflow: hidden; font-size: 8pt; line-height: 1.25; }
   .role p { margin: 0; }
-  .rolename { font-weight: 700; font-size: 13pt; line-height: 1; color: var(--ink); letter-spacing: 0.02em; }
-  .rolename .name { font-size: 9.5pt; font-weight: 500; color: #1f2937; letter-spacing: 0; }
-  .persona { font-weight: 700; font-size: 9.5pt; margin: 0.6mm 0 !important; color: #111827; }
-  .label { margin: 1mm 0 0 !important; font-size: 6.8pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+  .rolehead { display: flex; align-items: center; gap: 1.8mm; margin: 0 -3mm 1.4mm; padding: 1.2mm 3mm 1.1mm; background: var(--ink); border-bottom: 0.6mm double ${GOLD}; }
+  .rolehead .fan { width: 8mm; height: 4mm; flex: none; }
+  .rolename { font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 9.5pt; font-weight: 700; letter-spacing: 0.3em; color: #e9d28a; line-height: 1; white-space: nowrap; flex: none; }
+  .rolehead .name { margin-left: auto; min-width: 0; font-family: 'EB Garamond', Georgia, serif; font-size: 9.5pt; font-weight: 600; color: #f6ecd2; line-height: 1; text-align: right; }
+  .persona { font-family: 'EB Garamond', Georgia, serif; font-weight: 600; font-size: 10.5pt; line-height: 1.1; margin: 0 0 0.6mm !important; color: var(--ink); }
+  .label { display: flex; align-items: center; gap: 1.2mm; margin: 0.8mm 0 0.1mm !important; font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 6.6pt; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #8a6d14; }
+  .label::before { content: ''; flex: none; width: 1.3mm; height: 1.3mm; background: ${GOLD}; transform: rotate(45deg); }
   .phrase { font-style: italic; }
   .qr { margin-top: auto; display: flex; align-items: center; gap: 2mm; padding-top: 1mm; }
-  .qr svg, .qr .qr-placeholder { width: 15mm; height: 15mm; flex: none; }
-  .qr p { font-size: 6.3pt; line-height: 1.25; color: #4b5563; }
-  .dialogue-col { padding: 2.5mm 3.5mm; min-height: 0; overflow: hidden; }
-  .dialogue-col h2 { font-family: Inter, Arial, sans-serif; font-size: 10.5pt; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 2mm; margin-bottom: 1.5mm; }
-  .sit { display: inline-flex; align-items: center; justify-content: center; min-width: 5.5mm; height: 5.5mm; border: 0.35mm solid var(--ink); border-radius: 50%; font-size: 7.5pt; color: var(--ink); flex: none; }
-  .side { margin-left: auto; font-size: 7pt; font-weight: 700; letter-spacing: 0.08em; color: var(--ink); text-transform: uppercase; white-space: nowrap; }
+  .qrbox { flex: none; border: 0.3mm solid ${GOLD}; padding: 0.7mm; background: #fff; }
+  .qr svg, .qr .qr-placeholder { width: 13.5mm; height: 13.5mm; flex: none; }
+  .qr p { font-size: 6.2pt; line-height: 1.25; color: #4b5563; }
+  .dialogue-col { padding: 2.2mm 3.5mm 2mm; min-height: 0; overflow: hidden; }
+  .dialogue-col h2 { font-family: 'EB Garamond', Georgia, serif; font-size: 12pt; font-weight: 600; line-height: 1.1; color: #0f2a24; display: flex; align-items: center; gap: 2.2mm; margin: 0; }
+  .num { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 4.6mm; height: 4.6mm; margin: 0 0.6mm; border: 0.35mm solid var(--ink); background: var(--soft); transform: rotate(45deg); }
+  .num b { transform: rotate(-45deg); font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 7pt; color: var(--ink); }
+  .side { margin-left: auto; font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 7pt; font-weight: 700; letter-spacing: 0.22em; color: var(--ink); text-transform: uppercase; white-space: nowrap; border: 0.3mm solid var(--ink); padding: 0.6mm 1.4mm 0.4mm; }
+  .rule { display: flex; align-items: center; gap: 1.6mm; margin: 1.2mm 0 1.5mm; }
+  .rule span { flex: 1; height: 0.25mm; background: ${GOLD}; }
+  .rule i { width: 1.4mm; height: 1.4mm; background: ${GOLD}; transform: rotate(45deg); }
   ol.dialogue { list-style: none; padding: 0; margin: 0; }
-  ol.dialogue li { display: flex; gap: 1.8mm; margin-bottom: 0.9mm; font-size: 8.6pt; line-height: 1.3; color: #4b5563; }
+  ol.dialogue li { display: flex; gap: 1.8mm; margin-bottom: 0.9mm; font-size: 8.5pt; line-height: 1.3; color: #4b5563; }
   ol.dialogue li.own { color: #111827; font-weight: 700; }
-  .badge { flex: none; display: inline-flex; width: 4.2mm; height: 4.2mm; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-size: 6.3pt; font-weight: 700; margin-top: 0.2mm; }
-  .badge-A { background: #1f3a6e; }
-  .badge-B { background: #b4232c; }
+  .badge { flex: none; display: inline-flex; width: 4.2mm; height: 4.2mm; align-items: center; justify-content: center; border-radius: 50%; color: #f6ecd2; font-size: 6.3pt; font-weight: 700; margin-top: 0.2mm; box-shadow: 0 0 0 0.25mm ${GOLD}; }
+  .badge-A { background: ${CARD_THEME.A.ink}; }
+  .badge-B { background: ${CARD_THEME.B.ink}; }
 `
 
-const CARD_THEME: Record<CardRole, { ink: string; tint: string }> = {
-  A: { ink: '#1f3a6e', tint: '#e8eef9' },
-  B: { ink: '#b4232c', tint: '#fbeaea' },
-}
 
 function cardRow(s: Situation | null, n: number, role: CardRole, ctx: PrintContext): string {
-  const { ink, tint } = CARD_THEME[role]
-  if (!s) return `<section class="row blank" style="--ink:#d1d5db;--tint:#fff"></section>`
+  const { ink, soft } = CARD_THEME[role]
+  if (!s) return `<section class="row blank"></section>`
   const side = role === 'A' ? s.a : s.b
   const qr = ctx.live ? (ctx.conversationQr[situationKey(s)] ?? PLACEHOLDER_QR) : PLACEHOLDER_QR
   const label = `Situation ${n} · Role ${role}`
-  return `<section class="row" style="--ink:${ink};--tint:${tint}">
+  return `<section class="row" style="--ink:${ink};--soft:${soft}">${DECO_CORNERS}<div class="rowin">
     <div class="role" data-fit="${esc(label)} card">
-      <p class="rolename">ROLE ${role}${side.name ? ` <span class="name">${esc(side.name)}</span>` : ''}</p>
+      <div class="rolehead">${DECO_FAN}<p class="rolename">ROLE ${role}</p>${side.name ? `<p class="name">${esc(side.name)}</p>` : ''}</div>
       <p class="persona">${esc(side.persona)}</p>
       <p>${esc(side.situation)}</p>
       ${side.goal ? `<p class="label">Your goal</p><p>${esc(side.goal)}</p>` : ''}
       <p class="label">Useful phrases</p>${side.phrases.filter(Boolean).map((p) => `<p class="phrase">“${esc(p)}”</p>`).join('')}
-      <div class="qr">${qr}<p>Scan to practise this conversation online. In the app you speak as Role A.</p></div>
+      <div class="qr"><div class="qrbox">${qr}</div><p>Scan to practise this conversation online. In the app you speak as Role A.</p></div>
     </div>
     <div class="dialogue-col" data-fit="${esc(label)} dialogue">
-      <h2><span class="sit">${n}</span>${esc(s.title)}<span class="side">Side ${role}</span></h2>
+      <h2><span class="num"><b>${n}</b></span><span>${esc(s.title)}</span><span class="side">Side ${role}</span></h2>
+      <div class="rule" aria-hidden="true"><span></span><i></i><span></span></div>
       ${dialogueHtml(situationLines(s), role)}
     </div>
-  </section>`
+  </div></section>`
 }
 
 /** Sheets of three: page A (Role A of 1–3), page B (Role B of the same, same order); blank rows keep the order. */

@@ -18,7 +18,7 @@ const PROBLEM_TEXT: Record<Exclude<SongProblem, null>, string> = {
   hidden: 'The chosen lyrics activity has been hidden from the public library.',
 }
 
-/** Part 6: a lyrics activity from the admin's own list or the public library (the gap-fill prints from the lyrics tool). */
+/** Part 6: a lyrics activity from the admin's own list or the public library (its gap-fill prints as the programme's second page). */
 export default function SongSection({ value, onChange, problem }: { value: Song; onChange: (next: Song) => void; problem: SongProblem }) {
   const [options, setOptions] = useState<Option[] | null>(null)
   const [loadError, setLoadError] = useState('')
@@ -51,7 +51,7 @@ export default function SongSection({ value, onChange, problem }: { value: Song;
 
   return (
     <div className="space-y-4">
-      <Field label="Lyrics activity" hint="The gap-fill worksheet still prints from the lyrics tool.">
+      <Field label="Lyrics activity" hint="Prints on the programme’s second page with the activity’s gaps, word bank or options.">
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={value.activityId ?? ''}
