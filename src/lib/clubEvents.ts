@@ -64,6 +64,8 @@ export const CLUB_LIMITS = {
   name: 24,
   persona: 40,
   situation: 160,
+  /** A situation from Conversational English has no name or goal on its card, so more room here. */
+  existingSituation: 240,
   goal: 100,
   cardPhrase: 60,
   cardPhrases: 2,
@@ -470,11 +472,54 @@ export function existingSituation(scenarioId: string): ExistingSituation | null 
       kind: 'existing',
       scenarioId,
       title: clip(cards.title, CLUB_LIMITS.title),
-      a: sanitizeRole(cards.a),
-      b: sanitizeRole(cards.b),
+      a: sanitizeExistingRole(cards.a),
+      b: sanitizeExistingRole(cards.b),
     }
   }
-  return { kind: 'existing', scenarioId, title: clip(scenario.title, CLUB_LIMITS.title), a: emptyRole(), b: emptyRole() }
+  // Filled from the scenario itself; what it doesn't have (Role A's persona, Role B's situation)
+  // the editor drafts with AI straight away (existingRoleGaps).
+  const fitting = (texts: string[]) => texts.map((t) => t.trim()).filter((t) => t && t.length <= CLUB_LIMITS.cardPhrase)
+  const bLines = scenario.rehearsalScript.filter((l) => l.speaker !== 'You').map((l) => l.line)
+  // A short partner line, or the first sentence of a longer one; no fragments ("Let me check...").
+  const sentence = (t: string) => !/(\.\.\.|…)$/.test(t) && t.split(' ').length >= 3
+  const bPhrases = [...new Set(fitting(bLines.flatMap((l) => [l, firstSentence(l)])).filter(sentence))]
+  return {
+    kind: 'existing',
+    scenarioId,
+    title: clip(scenario.title, CLUB_LIMITS.title),
+    a: sanitizeExistingRole({ situation: scenario.description, phrases: fitting(scenario.rehearsalPhrases.map((p) => p.en)).slice(0, 2) }),
+    b: sanitizeExistingRole({ persona: personaFromRole(scenario.aiRole), phrases: bPhrases.slice(0, 2) }),
+  }
+}
+
+/** "a hotel receptionist" → "Hotel receptionist"; "Sam, a conference regular" → "Conference regular". */
+export function personaFromRole(aiRole: string): string {
+  let p = aiRole.trim()
+  const comma = p.indexOf(', ')
+  if (comma > 0 && comma < 25 && !p.slice(0, comma).includes(' ')) p = p.slice(comma + 2)
+  for (const article of ['a ', 'an ', 'the ']) if (p.toLowerCase().startsWith(article)) p = p.slice(article.length)
+  if (p.length > CLUB_LIMITS.persona) {
+    const cut = [' at ', ' in ', ' selling ', ' taking ', ' for '].map((w) => p.indexOf(w)).filter((i) => i > 0)
+    if (cut.length) p = p.slice(0, Math.min(...cut))
+  }
+  p = clip(p, CLUB_LIMITS.persona)
+  return p ? p[0].toUpperCase() + p.slice(1) : ''
+}
+
+function firstSentence(text: string): string {
+  const m = /^.*?[.!?](?=\s|$)/.exec(text.trim())
+  return m ? m[0] : text
+}
+
+/** Which autofill fields of a Conversational English situation are still empty (drafted with AI). */
+export function existingRoleGaps(s: ExistingSituation): string[] {
+  const gaps: string[] = []
+  for (const [label, r] of [['A', s.a], ['B', s.b]] as const) {
+    if (!r.persona.trim()) gaps.push(`${label}.persona`)
+    if (!r.situation.trim()) gaps.push(`${label}.situation`)
+    if (r.phrases.filter((p) => p.trim()).length < CLUB_LIMITS.cardPhrases) gaps.push(`${label}.phrases`)
+  }
+  return gaps
 }
 
 const ID_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789'
@@ -582,6 +627,12 @@ export function sanitizeRole(v: unknown): RoleSide {
   }
 }
 
+/** A Conversational English situation's card side: persona, situation and phrases only (no name, no goal). */
+export function sanitizeExistingRole(v: unknown): RoleSide {
+  const r = obj(v)
+  return { ...sanitizeRole(v), name: '', goal: '', situation: clip(r.situation, CLUB_LIMITS.existingSituation) }
+}
+
 export function sanitizeLines(v: unknown): DialogueLine[] {
   return (Array.isArray(v) ? v : [])
     .map((x) => {
@@ -620,8 +671,8 @@ export function sanitizeSituation(v: unknown): Situation | null {
       kind: 'existing',
       scenarioId,
       title: clip(s.title, CLUB_LIMITS.title),
-      a: sanitizeRole(s.a),
-      b: sanitizeRole(s.b),
+      a: sanitizeExistingRole(s.a),
+      b: sanitizeExistingRole(s.b),
     }
   }
   if (s.kind === 'new') {
@@ -798,9 +849,10 @@ function twisterWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length
 }
 
-function roleProblems(role: RoleSide, label: string): string[] {
+function roleProblems(role: RoleSide, label: string, existing = false): string[] {
   const out: string[] = []
-  const missing = (['name', 'persona', 'situation', 'goal'] as const).filter((k) => !role[k].trim())
+  const fields = existing ? (['persona', 'situation'] as const) : (['name', 'persona', 'situation', 'goal'] as const)
+  const missing = fields.filter((k) => !role[k].trim())
   if (missing.length) out.push(`${label}: add the ${missing.join(', ')}.`)
   const phrases = role.phrases.filter((p) => p.trim()).length
   if (phrases < CLUB_LIMITS.cardPhrases) out.push(`${label}: add ${CLUB_LIMITS.cardPhrases} useful phrases.`)
@@ -810,7 +862,8 @@ function roleProblems(role: RoleSide, label: string): string[] {
 export function situationProblems(s: Situation): string[] {
   const out: string[] = []
   if (!s.title.trim()) out.push('Add a title.')
-  out.push(...roleProblems(s.a, 'Role A'), ...roleProblems(s.b, 'Role B'))
+  const existing = s.kind === 'existing'
+  out.push(...roleProblems(s.a, 'Role A', existing), ...roleProblems(s.b, 'Role B', existing))
   if (s.kind === 'existing') {
     const problem = existingScriptProblem(s.scenarioId)
     if (problem) out.push(`${problem} Pick a different conversation or create a new one.`)

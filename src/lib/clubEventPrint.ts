@@ -175,7 +175,7 @@ function partHead(n: number | null, id: keyof typeof PART_TITLES, minutes: numbe
 
 function roleBlock(role: CardRole, side: RoleSide): string {
   return `<div class="role role-${role}"><p class="role-label">Role ${role}${side.name ? ` · ${esc(side.name)}` : ''}${side.persona ? ` · ${esc(side.persona)}` : ''}</p>
-    <p>${esc(side.situation)}</p><p><b>Goal:</b> ${esc(side.goal)}</p><p><b>Phrases:</b> ${side.phrases.filter(Boolean).map((p) => `“${esc(p)}”`).join(' · ')}</p></div>`
+    <p>${esc(side.situation)}</p>${side.goal ? `<p><b>Goal:</b> ${esc(side.goal)}</p>` : ''}<p><b>Phrases:</b> ${side.phrases.filter(Boolean).map((p) => `“${esc(p)}”`).join(' · ')}</p></div>`
 }
 
 function dialogueHtml(lines: { role: CardRole; text: string }[], bold?: CardRole): string {
@@ -507,10 +507,10 @@ function cardRow(s: Situation | null, n: number, role: CardRole, ctx: PrintConte
   const label = `Situation ${n} · Role ${role}`
   return `<section class="row" style="--ink:${ink};--tint:${tint}">
     <div class="role" data-fit="${esc(label)} card">
-      <p class="rolename">ROLE ${role} <span class="name">${esc(side.name)}</span></p>
+      <p class="rolename">ROLE ${role}${side.name ? ` <span class="name">${esc(side.name)}</span>` : ''}</p>
       <p class="persona">${esc(side.persona)}</p>
       <p>${esc(side.situation)}</p>
-      <p class="label">Your goal</p><p>${esc(side.goal)}</p>
+      ${side.goal ? `<p class="label">Your goal</p><p>${esc(side.goal)}</p>` : ''}
       <p class="label">Useful phrases</p>${side.phrases.filter(Boolean).map((p) => `<p class="phrase">“${esc(p)}”</p>`).join('')}
       <div class="qr">${qr}<p>Scan to practise this conversation online. In the app you speak as Role A.</p></div>
     </div>
