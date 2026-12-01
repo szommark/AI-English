@@ -12,6 +12,33 @@ import clothesShopping from './clothes-shopping.jpg'
 import hairdresser from './hairdresser.jpg'
 import askingDriver from './asking-driver.jpg'
 import networking from './networking.webp'
+// Generated with Pollinations (free tier), logo strip trimmed.
+import pharmacy from './pharmacy.jpg'
+import bank from './bank.jpg'
+import governmentPaperwork from './government-paperwork.jpg'
+import bookingAppointment from './booking-appointment.jpg'
+import emergencyCall from './emergency-call.jpg'
+import urgentCare from './urgent-care.jpg'
+import utilitiesSetup from './utilities-setup.jpg'
+import neighbors from './neighbors.jpg'
+import bookingCancelling from './booking-cancelling.jpg'
+import complaintCall from './complaint-call.jpg'
+import techSupport from './tech-support.jpg'
+import deliveryCourier from './delivery-courier.jpg'
+import makingPlans from './making-plans.jpg'
+import partyChitchat from './party-chitchat.jpg'
+import weatherNews from './weather-news.jpg'
+import returns from './returns.jpg'
+import productProblem from './product-problem.jpg'
+import buyingTicket from './buying-ticket.jpg'
+import delays from './delays.jpg'
+import taxiRideshare from './taxi-rideshare.jpg'
+import playdates from './playdates.jpg'
+import familyGathering from './family-gathering.jpg'
+import childcare from './childcare.jpg'
+import christmasMarketMulledWine from './christmas-market-mulled-wine.jpg'
+import christmasMarketHandmadeGift from './christmas-market-handmade-gift.jpg'
+import christmasMarketLocalChat from './christmas-market-local-chat.jpg'
 
 export const scenarioPhotos: Record<string, string> = {
   'hotel-checkin': hotelCheckin,
@@ -37,4 +64,31 @@ export const scenarioPhotos: Record<string, string> = {
   'networking-conference-coffee': networking,
   'networking-elevator-pitch': networking,
   'networking-follow-up-coffee': networking,
+  // Generated with Pollinations (free tier).
+  'pharmacy': pharmacy,
+  'bank': bank,
+  'government-paperwork': governmentPaperwork,
+  'booking-appointment': bookingAppointment,
+  'emergency-call': emergencyCall,
+  'urgent-care': urgentCare,
+  'utilities-setup': utilitiesSetup,
+  'neighbors': neighbors,
+  'booking-cancelling': bookingCancelling,
+  'complaint-call': complaintCall,
+  'tech-support': techSupport,
+  'delivery-courier': deliveryCourier,
+  'making-plans': makingPlans,
+  'party-chitchat': partyChitchat,
+  'weather-news': weatherNews,
+  'returns': returns,
+  'product-problem': productProblem,
+  'buying-ticket': buyingTicket,
+  'delays': delays,
+  'taxi-rideshare': taxiRideshare,
+  'playdates': playdates,
+  'family-gathering': familyGathering,
+  'childcare': childcare,
+  'christmas-market-mulled-wine': christmasMarketMulledWine,
+  'christmas-market-handmade-gift': christmasMarketHandmadeGift,
+  'christmas-market-local-chat': christmasMarketLocalChat,
 }

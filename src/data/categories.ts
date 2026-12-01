@@ -29,7 +29,7 @@ export const categories: Category[] = [
     tilePhoto: scenarioPhotos['airport-checkin'],
     status: 'active',
     subcategories: [
-      { id: 'christmas-market', title: 'Christmas Market', titleHu: 'Karácsonyi vásár', scenarioIds: ['christmas-market-mulled-wine', 'christmas-market-handmade-gift', 'christmas-market-local-chat'] },
+      { id: 'christmas-market', title: 'Christmas Market', titleHu: 'Karácsonyi vásár', tilePhoto: scenarioPhotos['christmas-market-mulled-wine'], scenarioIds: ['christmas-market-mulled-wine', 'christmas-market-handmade-gift', 'christmas-market-local-chat'] },
       { id: 'restaurant', title: 'Restaurant', titleHu: 'Étterem', tilePhoto: scenarioPhotos['restaurant-order'], scenarioIds: ['restaurant-order', 'restaurant-booking', 'restaurant-food-problem', 'restaurant-recommendations', 'restaurant-split-bill', 'restaurant-delivery-problem'] },
       { id: 'hotel', title: 'Hotel', titleHu: 'Szálloda', tilePhoto: scenarioPhotos['hotel-checkin'], scenarioIds: ['hotel-checkin'] },
       { id: 'airport', title: 'Airport', titleHu: 'Repülőtér', tilePhoto: scenarioPhotos['airport-checkin'], scenarioIds: ['airport-checkin'] },
@@ -44,9 +44,9 @@ export const categories: Category[] = [
     status: 'active',
     subcategories: [
       { id: 'post-office', title: 'Post Office', titleHu: 'Posta', tilePhoto: scenarioPhotos['post-office'], scenarioIds: ['post-office'] },
-      { id: 'pharmacy', title: 'Pharmacy', titleHu: 'Gyógyszertár', scenarioIds: ['pharmacy'] },
-      { id: 'bank', title: 'Bank', titleHu: 'Bank', scenarioIds: ['bank'] },
-      { id: 'government-paperwork', title: 'Government/Paperwork', titleHu: 'Hivatali ügyintézés', scenarioIds: ['government-paperwork'] },
+      { id: 'pharmacy', title: 'Pharmacy', titleHu: 'Gyógyszertár', tilePhoto: scenarioPhotos['pharmacy'], scenarioIds: ['pharmacy'] },
+      { id: 'bank', title: 'Bank', titleHu: 'Bank', tilePhoto: scenarioPhotos['bank'], scenarioIds: ['bank'] },
+      { id: 'government-paperwork', title: 'Government/Paperwork', titleHu: 'Hivatali ügyintézés', tilePhoto: scenarioPhotos['government-paperwork'], scenarioIds: ['government-paperwork'] },
     ],
   },
   {
@@ -57,9 +57,9 @@ export const categories: Category[] = [
     status: 'active',
     subcategories: [
       { id: 'doctors-visit', title: "Doctor's Visit", titleHu: 'Orvosi vizit', tilePhoto: scenarioPhotos['doctors-visit'], scenarioIds: ['doctors-visit'] },
-      { id: 'booking-appointment', title: 'Booking an Appointment', titleHu: 'Időpontfoglalás', scenarioIds: ['booking-appointment'] },
-      { id: 'emergency-call', title: 'Emergency Call', titleHu: 'Segélyhívás', scenarioIds: ['emergency-call'] },
-      { id: 'urgent-care', title: 'Urgent Care', titleHu: 'Sürgősségi ellátás', scenarioIds: ['urgent-care'] },
+      { id: 'booking-appointment', title: 'Booking an Appointment', titleHu: 'Időpontfoglalás', tilePhoto: scenarioPhotos['booking-appointment'], scenarioIds: ['booking-appointment'] },
+      { id: 'emergency-call', title: 'Emergency Call', titleHu: 'Segélyhívás', tilePhoto: scenarioPhotos['emergency-call'], scenarioIds: ['emergency-call'] },
+      { id: 'urgent-care', title: 'Urgent Care', titleHu: 'Sürgősségi ellátás', tilePhoto: scenarioPhotos['urgent-care'], scenarioIds: ['urgent-care'] },
     ],
   },
   {
@@ -71,20 +71,21 @@ export const categories: Category[] = [
     subcategories: [
       { id: 'apartment-viewing', title: 'Apartment Viewing', titleHu: 'Lakásnézés', tilePhoto: scenarioPhotos['apartment-viewing'], scenarioIds: ['apartment-viewing'] },
       { id: 'landlord-repairs', title: 'Landlord/Repairs', titleHu: 'Bérbeadó és javítások', tilePhoto: scenarioPhotos['landlord-repairs'], scenarioIds: ['landlord-repairs'] },
-      { id: 'utilities-setup', title: 'Utilities Setup', titleHu: 'Közművek beindítása', scenarioIds: ['utilities-setup'] },
-      { id: 'neighbors', title: 'Neighbors', titleHu: 'Szomszédok', scenarioIds: ['neighbors'] },
+      { id: 'utilities-setup', title: 'Utilities Setup', titleHu: 'Közművek beindítása', tilePhoto: scenarioPhotos['utilities-setup'], scenarioIds: ['utilities-setup'] },
+      { id: 'neighbors', title: 'Neighbors', titleHu: 'Szomszédok', tilePhoto: scenarioPhotos['neighbors'], scenarioIds: ['neighbors'] },
     ],
   },
   {
     id: 'phone-customer-service',
     title: 'Phone & Customer Service',
     titleHu: 'Telefonos ügyfélszolgálat',
+    tilePhoto: scenarioPhotos['booking-cancelling'],
     status: 'active',
     subcategories: [
-      { id: 'booking-cancelling', title: 'Booking/Cancelling', titleHu: 'Foglalás/Lemondás', scenarioIds: ['booking-cancelling'] },
-      { id: 'complaint-call', title: 'Complaint Call', titleHu: 'Panaszbejelentés', scenarioIds: ['complaint-call'] },
-      { id: 'tech-support', title: 'Tech Support', titleHu: 'Műszaki ügyfélszolgálat', scenarioIds: ['tech-support'] },
-      { id: 'delivery-courier', title: 'Delivery/Courier', titleHu: 'Futárszolgálat', scenarioIds: ['delivery-courier'] },
+      { id: 'booking-cancelling', title: 'Booking/Cancelling', titleHu: 'Foglalás/Lemondás', tilePhoto: scenarioPhotos['booking-cancelling'], scenarioIds: ['booking-cancelling'] },
+      { id: 'complaint-call', title: 'Complaint Call', titleHu: 'Panaszbejelentés', tilePhoto: scenarioPhotos['complaint-call'], scenarioIds: ['complaint-call'] },
+      { id: 'tech-support', title: 'Tech Support', titleHu: 'Műszaki ügyfélszolgálat', tilePhoto: scenarioPhotos['tech-support'], scenarioIds: ['tech-support'] },
+      { id: 'delivery-courier', title: 'Delivery/Courier', titleHu: 'Futárszolgálat', tilePhoto: scenarioPhotos['delivery-courier'], scenarioIds: ['delivery-courier'] },
     ],
   },
   {
@@ -95,9 +96,9 @@ export const categories: Category[] = [
     status: 'active',
     subcategories: [
       { id: 'meeting-new-people', title: 'Meeting New People', titleHu: 'Új emberek megismerése', tilePhoto: scenarioPhotos['meeting-new-people'], scenarioIds: ['meeting-new-people'] },
-      { id: 'making-plans', title: 'Making Plans', titleHu: 'Program egyeztetése', scenarioIds: ['making-plans'] },
-      { id: 'party-chitchat', title: 'Party Chit-chat', titleHu: 'Csevegés bulikban', scenarioIds: ['party-chitchat'] },
-      { id: 'weather-news', title: 'Weather/News', titleHu: 'Időjárás és hírek', scenarioIds: ['weather-news'] },
+      { id: 'making-plans', title: 'Making Plans', titleHu: 'Program egyeztetése', tilePhoto: scenarioPhotos['making-plans'], scenarioIds: ['making-plans'] },
+      { id: 'party-chitchat', title: 'Party Chit-chat', titleHu: 'Csevegés bulikban', tilePhoto: scenarioPhotos['party-chitchat'], scenarioIds: ['party-chitchat'] },
+      { id: 'weather-news', title: 'Weather/News', titleHu: 'Időjárás és hírek', tilePhoto: scenarioPhotos['weather-news'], scenarioIds: ['weather-news'] },
     ],
   },
   {
@@ -121,9 +122,9 @@ export const categories: Category[] = [
     status: 'active',
     subcategories: [
       { id: 'clothes-shopping', title: 'Clothes Shopping', titleHu: 'Ruhavásárlás', tilePhoto: scenarioPhotos['clothes-shopping'], scenarioIds: ['clothes-shopping'] },
-      { id: 'returns', title: 'Returns', titleHu: 'Termék visszavitele', scenarioIds: ['returns'] },
+      { id: 'returns', title: 'Returns', titleHu: 'Termék visszavitele', tilePhoto: scenarioPhotos['returns'], scenarioIds: ['returns'] },
       { id: 'hairdresser', title: 'Hairdresser', titleHu: 'Fodrász', tilePhoto: scenarioPhotos['hairdresser'], scenarioIds: ['hairdresser'] },
-      { id: 'product-problem', title: 'Product Problem', titleHu: 'Termékhiba', scenarioIds: ['product-problem'] },
+      { id: 'product-problem', title: 'Product Problem', titleHu: 'Termékhiba', tilePhoto: scenarioPhotos['product-problem'], scenarioIds: ['product-problem'] },
     ],
   },
   {
@@ -133,10 +134,10 @@ export const categories: Category[] = [
     tilePhoto: scenarioPhotos['asking-driver'],
     status: 'active',
     subcategories: [
-      { id: 'buying-ticket', title: 'Buying a Ticket', titleHu: 'Jegyvásárlás', scenarioIds: ['buying-ticket'] },
+      { id: 'buying-ticket', title: 'Buying a Ticket', titleHu: 'Jegyvásárlás', tilePhoto: scenarioPhotos['buying-ticket'], scenarioIds: ['buying-ticket'] },
       { id: 'asking-driver', title: 'Asking the Driver', titleHu: 'Kérdés a sofőrtől', tilePhoto: scenarioPhotos['asking-driver'], scenarioIds: ['asking-driver'] },
-      { id: 'delays', title: 'Delays', titleHu: 'Késések', scenarioIds: ['delays'] },
-      { id: 'taxi-rideshare', title: 'Taxi/Rideshare', titleHu: 'Taxi és applikációs fuvar', scenarioIds: ['taxi-rideshare'] },
+      { id: 'delays', title: 'Delays', titleHu: 'Késések', tilePhoto: scenarioPhotos['delays'], scenarioIds: ['delays'] },
+      { id: 'taxi-rideshare', title: 'Taxi/Rideshare', titleHu: 'Taxi és applikációs fuvar', tilePhoto: scenarioPhotos['taxi-rideshare'], scenarioIds: ['taxi-rideshare'] },
     ],
   },
   {
@@ -147,9 +148,9 @@ export const categories: Category[] = [
     status: 'active',
     subcategories: [
       { id: 'parent-teacher-conference', title: 'Parent-Teacher Conference', titleHu: 'Szülői értekezlet', tilePhoto: scenarioPhotos['parent-teacher-conference'], scenarioIds: ['parent-teacher-conference'] },
-      { id: 'playdates', title: 'Playdates', titleHu: 'Játszódélutánok', scenarioIds: ['playdates'] },
-      { id: 'family-gathering', title: 'Family Gathering', titleHu: 'Családi összejövetel', scenarioIds: ['family-gathering'] },
-      { id: 'childcare', title: 'Childcare', titleHu: 'Gyermekfelügyelet', scenarioIds: ['childcare'] },
+      { id: 'playdates', title: 'Playdates', titleHu: 'Játszódélutánok', tilePhoto: scenarioPhotos['playdates'], scenarioIds: ['playdates'] },
+      { id: 'family-gathering', title: 'Family Gathering', titleHu: 'Családi összejövetel', tilePhoto: scenarioPhotos['family-gathering'], scenarioIds: ['family-gathering'] },
+      { id: 'childcare', title: 'Childcare', titleHu: 'Gyermekfelügyelet', tilePhoto: scenarioPhotos['childcare'], scenarioIds: ['childcare'] },
     ],
   },
 ]
