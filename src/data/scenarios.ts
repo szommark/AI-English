@@ -270,10 +270,9 @@ export const scenarios: Scenario[] = [
     voiceGender: 'female', // TODO: confirm against photo
   },
 
-  // --- Below: no photo authored yet unless noted otherwise, so `mouth` is a placeholder
-  // and unused in the UI (every consumer of `scenario.mouth` gates on the photo existing
-  // first). Each card falls back to <PlaceholderTileArt />/no image until a photo +
-  // calibration is added.
+  // --- Below: the scenes without a hand-made photo use a Pollinations-generated one (see
+  // src/assets/scenarioPhotos.ts); their mouth anchors were estimated by eye, not calibrated,
+  // unless the entry says otherwise.
 
   // Daily Errands & Bureaucracy
   {
@@ -330,7 +329,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Pharmacist', line: 'Up to three times a day, with food. Don\'t exceed six tablets in 24 hours.', lineHu: 'Napi háromszor, étkezés után. Ne lépje túl a napi hat tablettát.' },
       { speaker: 'You', line: 'Understood, thank you very much.', lineHu: 'Értem, nagyon köszönöm.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 50, mouthY: 47, mouthBoxWidth: 14, mouthBoxHeight: 10 },
     voiceGender: 'male',
   },
   {
@@ -358,7 +358,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Clerk', line: 'There\'s a small fee, but it\'s waived if you keep a minimum balance. Would you like a debit card too?', lineHu: 'Van egy kis díj, de elengedjük, ha tart egy minimális egyenleget. Szeretne bankkártyát is?' },
       { speaker: 'You', line: 'Yes, please, that would be great.', lineHu: 'Igen, kérem, az remek lenne.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 38, mouthY: 63, mouthBoxWidth: 14, mouthBoxHeight: 10 },
     voiceGender: 'female',
   },
   {
@@ -386,7 +387,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Clerk', line: 'Usually about two to three weeks. You\'ll get a confirmation letter by post.', lineHu: 'Általában két-három hét. Postán kap majd egy visszaigazoló levelet.' },
       { speaker: 'You', line: 'Great, thank you for your help.', lineHu: 'Remek, köszönöm a segítséget.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 57, mouthY: 42, mouthBoxWidth: 14, mouthBoxHeight: 10 },
     voiceGender: 'male',
   },
 
@@ -445,7 +447,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Receptionist', line: 'I have an opening this Thursday at 9:30. Does that work?', lineHu: 'Van egy szabad időpont csütörtök reggel 9:30-kor. Ez megfelel?' },
       { speaker: 'You', line: 'Yes, that works perfectly, thank you.', lineHu: 'Igen, ez tökéletesen megfelel, köszönöm.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 63, mouthY: 42, mouthBoxWidth: 12, mouthBoxHeight: 9 },
     voiceGender: 'female',
   },
   {
@@ -473,7 +476,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Dispatcher', line: 'Good. Stay with him, keep him still, and don\'t hang up until help arrives.', lineHu: 'Rendben. Maradjon vele, ne mozgassa, és ne tegye le, amíg a segítség meg nem érkezik.' },
       { speaker: 'You', line: 'Okay, I\'ll stay on the line.', lineHu: 'Rendben, vonalban maradok.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 62, mouthY: 69, mouthBoxWidth: 20, mouthBoxHeight: 12 },
     voiceGender: 'male',
   },
   {
@@ -501,7 +505,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Nurse', line: 'About 30 minutes today. You can take a painkiller in the meantime if you\'re in pain.', lineHu: 'Ma körülbelül 30 perc. Addig szedhet fájdalomcsillapítót, ha fájdalmai vannak.' },
       { speaker: 'You', line: 'Thank you, I appreciate it.', lineHu: 'Köszönöm, nagyra értékelem.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 54, mouthY: 52, mouthBoxWidth: 16, mouthBoxHeight: 10 },
     voiceGender: 'female',
   },
 
@@ -589,7 +594,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Agent', line: 'That works. A technician will come between 9 and 12 — you\'ll need to be home.', lineHu: 'Ez megfelel. A szerelő 9 és 12 óra között érkezik — otthon kell lennie.' },
       { speaker: 'You', line: 'No problem, I\'ll be there. Thank you.', lineHu: 'Semmi gond, ott leszek. Köszönöm.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 45, mouthY: 57, mouthBoxWidth: 18, mouthBoxHeight: 11 },
     voiceGender: 'male',
   },
   {
@@ -617,7 +623,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Neighbor', line: 'Ah, I know who that is — I\'ll mention it to the building manager for you.', lineHu: 'Á, tudom kik azok — szólok róla a házfelügyelőnek helyetted.' },
       { speaker: 'You', line: 'That would be great, thank you so much.', lineHu: 'Ez remek lenne, nagyon köszönöm.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 42, mouthY: 53, mouthBoxWidth: 16, mouthBoxHeight: 10 },
     voiceGender: 'female',
   },
 
@@ -647,7 +654,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Rep', line: 'Since it\'s more than 24 hours in advance, there\'s no fee. I\'ve cancelled it for you.', lineHu: 'Mivel több mint 24 órával előre szól, nincs díj. Lemondtam önnek.' },
       { speaker: 'You', line: 'Perfect, thank you very much.', lineHu: 'Tökéletes, nagyon köszönöm.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 40, mouthY: 40, mouthBoxWidth: 14, mouthBoxHeight: 9 },
     voiceGender: 'female',
   },
   {
@@ -675,7 +683,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Agent', line: 'Of course, I can send a free replacement right away, or process a full refund — whichever you prefer.', lineHu: 'Természetesen, azonnal küldhetek egy ingyenes cserét, vagy intézhetek teljes visszatérítést — amelyiket preferálja.' },
       { speaker: 'You', line: 'A replacement would be great, thank you for your help.', lineHu: 'Egy csere remek lenne, köszönöm a segítséget.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 54, mouthY: 47, mouthBoxWidth: 16, mouthBoxHeight: 10 },
     voiceGender: 'male',
   },
   {
@@ -703,7 +712,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Agent', line: 'That suggests an outage in your area. It should be resolved within the hour.', lineHu: 'Ez üzemzavarra utal a környéken. Egy órán belül meg kellene oldódnia.' },
       { speaker: 'You', line: 'Okay, I\'ll just wait then. Thanks for checking.', lineHu: 'Rendben, akkor csak várok. Köszönöm az ellenőrzést.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 54, mouthY: 43, mouthBoxWidth: 14, mouthBoxHeight: 9 },
     voiceGender: 'female',
   },
   {
@@ -731,7 +741,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Courier', line: 'No problem. You\'ll get a text confirmation once it\'s dropped off.', lineHu: 'Semmi gond. Kap majd egy visszaigazoló üzenetet, amint leadtam.' },
       { speaker: 'You', line: 'Great, thanks again.', lineHu: 'Remek, még egyszer köszönöm.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 54, mouthY: 45, mouthBoxWidth: 14, mouthBoxHeight: 9 },
     voiceGender: 'male',
   },
 
@@ -790,7 +801,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'You', line: 'Around 7pm? I might be a few minutes late, though.', lineHu: '7 óra körül? Bár lehet, hogy pár percet késni fogok.' },
       { speaker: 'Friend', line: 'No worries, see you then!', lineHu: 'Semmi gond, akkor találkozunk!' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 50, mouthY: 48, mouthBoxWidth: 14, mouthBoxHeight: 9 },
     voiceGender: 'female',
   },
   {
@@ -818,7 +830,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Guest', line: 'We\'re old college friends. Well, it was great chatting with you!', lineHu: 'Régi egyetemi barátok vagyunk. Nos, jó volt veled beszélgetni!' },
       { speaker: 'You', line: 'You too, enjoy the rest of the party!', lineHu: 'Veled is, jó szórakozást a buli hátralévő részéhez!' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 54, mouthY: 60, mouthBoxWidth: 18, mouthBoxHeight: 11 },
     voiceGender: 'male',
   },
   {
@@ -846,7 +859,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Acquaintance', line: 'Apparently there was a big delay on the main road all afternoon.', lineHu: 'Állítólag nagy késés volt a főúton egész délután.' },
       { speaker: 'You', line: 'Good to know, I\'ll avoid that route. Anyway, nice running into you!', lineHu: 'Jó tudni, elkerülöm azt az utat. Mindegy, jó volt összefutni veled!' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 52, mouthY: 57, mouthBoxWidth: 16, mouthBoxHeight: 10 },
     voiceGender: 'female',
   },
 
@@ -905,7 +919,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Clerk', line: 'Sure, since you have the receipt, I can refund it straight to your card.', lineHu: 'Persze, mivel van blokkja, egyenesen visszatéríthetem a kártyájára.' },
       { speaker: 'You', line: 'That\'s great, thank you for your help.', lineHu: 'Ez remek, köszönöm a segítséget.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 68, mouthY: 55, mouthBoxWidth: 14, mouthBoxHeight: 9 },
     voiceGender: 'male',
   },
   {
@@ -962,7 +977,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Assistant', line: 'Perfect, that\'s well within warranty. I can offer a replacement right away.', lineHu: 'Tökéletes, ez jól belefér a garanciába. Azonnal tudok ajánlani egy cserét.' },
       { speaker: 'You', line: 'That would be great, thank you.', lineHu: 'Ez remek lenne, köszönöm.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 59, mouthY: 41, mouthBoxWidth: 14, mouthBoxHeight: 9 },
     voiceGender: 'male',
   },
 
@@ -992,7 +1008,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Clerk', line: 'Yes, with your student card it\'s 50% off. Platform 3, the next train leaves in ten minutes.', lineHu: 'Igen, a diákigazolvánnyal 50% kedvezmény jár. A 3-as vágány, a következő vonat tíz perc múlva indul.' },
       { speaker: 'You', line: 'Perfect, thank you very much.', lineHu: 'Tökéletes, nagyon köszönöm.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 63, mouthY: 56, mouthBoxWidth: 14, mouthBoxHeight: 10 },
     voiceGender: 'female',
   },
   {
@@ -1049,7 +1066,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'You', line: 'Will my ticket still be valid on that one?', lineHu: 'A jegyem érvényes lesz azon is?' },
       { speaker: 'Attendant', line: 'Yes, absolutely, your ticket works for any train on this route today.', lineHu: 'Igen, természetesen, a jegye érvényes ma bármelyik vonatra ezen a vonalon.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 53, mouthY: 42, mouthBoxWidth: 12, mouthBoxHeight: 8 },
     voiceGender: 'female',
   },
   {
@@ -1077,7 +1095,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'You', line: 'Great, that gives me plenty of time. How much will the fare be roughly?', lineHu: 'Remek, így bőven lesz időm. Nagyjából mennyibe fog kerülni a fuvar?' },
       { speaker: 'Driver', line: 'Should be around 8,000 forints, depending on traffic.', lineHu: 'Körülbelül 8000 forint lesz, a forgalomtól függően.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 73, mouthY: 60, mouthBoxWidth: 16, mouthBoxHeight: 10 },
     voiceGender: 'male',
   },
 
@@ -1136,7 +1155,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'You', line: 'I can pick him up on my way home from work, around 1:45.', lineHu: 'Én érte tudok menni hazafelé menet a munkából, kb. 1:45-kor.' },
       { speaker: 'Parent', line: 'Perfect, he\'ll be ready. They always have so much fun together.', lineHu: 'Tökéletes, készen fog állni. Mindig olyan jól szórakoznak együtt.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 46, mouthY: 56, mouthBoxWidth: 20, mouthBoxHeight: 12 },
     voiceGender: 'male',
   },
   {
@@ -1164,7 +1184,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Relative', line: 'Absolutely, let\'s plan something soon.', lineHu: 'Mindenképpen, tervezzünk valamit hamarosan.' },
       { speaker: 'You', line: 'Sounds great. Say hi to everyone for me before we head out.', lineHu: 'Remek. Üdvözölj mindenkit a nevemben, mielőtt elindulunk.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 46, mouthY: 43, mouthBoxWidth: 14, mouthBoxHeight: 9 },
     voiceGender: 'female',
   },
   {
@@ -1192,7 +1213,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'You', line: 'We should be back by eleven. Please call me if anything comes up.', lineHu: 'Tizenegy körül otthon leszünk. Kérlek, hívj, ha bármi felmerül.' },
       { speaker: 'Babysitter', line: 'Will do. Have a great evening, don\'t worry about a thing!', lineHu: 'Meglesz. Legyen szép estétek, ne aggódjatok semmi miatt!' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 66, mouthY: 57, mouthBoxWidth: 18, mouthBoxHeight: 11 },
     voiceGender: 'male',
   },
 
@@ -1292,8 +1314,7 @@ export const scenarios: Scenario[] = [
   },
 
   // Christmas markets (Holiday English): three scenes set at the Copenhagen and Malmö
-  // markets, written to go with the December blog post. No photo yet, so the tiles use the
-  // placeholder art and the mouth anchor is the default.
+  // markets, written to go with the December blog post. Generated photos, mouth anchors estimated.
   {
     id: 'christmas-market-mulled-wine',
     title: 'Mulled wine at a Christmas market',
@@ -1321,7 +1342,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'You', line: "Lovely, we'll keep them. Can I pay by card?", lineHu: 'Remek, megtartjuk őket. Fizethetek kártyával?' },
       { speaker: 'Mette', line: "Of course. That's 160 kroner altogether. Glædelig jul — Merry Christmas!", lineHu: 'Persze. Összesen 160 korona lesz. Glædelig jul — boldog karácsonyt!' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 73, mouthY: 53, mouthBoxWidth: 16, mouthBoxHeight: 10 },
     voiceGender: 'female',
   },
   {
@@ -1351,7 +1373,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'You', line: 'One red and one grey, please. Could you gift-wrap them?', lineHu: 'Egy pirosat és egy szürkét kérek. Becsomagolná őket ajándéknak?' },
       { speaker: 'Lars', line: "Of course, it's free. Here you are. God jul — Merry Christmas!", lineHu: 'Természetesen, ingyenes. Tessék. God jul — boldog karácsonyt!' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 45, mouthY: 47, mouthBoxWidth: 16, mouthBoxHeight: 11 },
     voiceGender: 'male',
   },
   {
@@ -1381,7 +1404,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'Freja', line: 'We celebrate on the 24th. We dance around the tree and eat rice pudding with a hidden almond. Whoever finds it gets a present!', lineHu: 'Huszonnegyedikén ünnepelünk. Körbetáncoljuk a karácsonyfát, és rizspudingot eszünk, amibe egy mandulát rejtünk. Aki megtalálja, ajándékot kap!' },
       { speaker: 'You', line: 'What a fun tradition! It was lovely chatting with you.', lineHu: 'Milyen jópofa hagyomány! Nagyon jó volt veled beszélgetni.' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 58, mouthY: 49, mouthBoxWidth: 14, mouthBoxHeight: 9 },
     voiceGender: 'female',
   },
 ]
