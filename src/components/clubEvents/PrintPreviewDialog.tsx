@@ -1,7 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Loader2, Printer, X } from 'lucide-react'
 import type { ClubEvent } from '../../lib/clubEvents'
-import { CARDS_PRINT_NOTE, DOCUMENT_TITLES, buildPrintContext, cardPageCount, documentHtml, type ClubDocument } from '../../lib/clubEventPrint'
+import {
+  CARDS_PRINT_NOTE,
+  DOCUMENT_TITLES,
+  buildPrintContext,
+  cardPageCount,
+  documentHtml,
+  programmePageCount,
+  type ClubDocument,
+  type LyricsLoader,
+  type PrintContext,
+} from '../../lib/clubEventPrint'
+import { fetchLyricsLibraryActivity } from '../../lib/teacherToolsApi'
 import { findOverflow, frameReady, printFrame } from '../../lib/printFrame'
 import { buttonClass, primaryButtonClass } from './fields'
 
@@ -28,11 +39,24 @@ export default function PrintPreviewDialog({
   const [overflow, setOverflow] = useState<string[]>([])
   const [pages, setPages] = useState<number | null>(null)
   const [error, setError] = useState('')
+  const [ctx, setCtx] = useState<PrintContext | null>(null)
 
   useEffect(() => {
     let alive = true
-    buildPrintContext(event, !printBlocker)
-      .then((ctx) => alive && setHtml(documentHtml(kind, event, ctx)))
+    // Only the programme prints the lyrics (its second page).
+    const loadLyrics: LyricsLoader | undefined =
+      kind === 'programme'
+        ? async (id) => {
+            const { activity } = await fetchLyricsLibraryActivity(id)
+            return { title: activity.title, artist: activity.artist, lyrics: activity.content.lyrics }
+          }
+        : undefined
+    buildPrintContext(event, !printBlocker, loadLyrics)
+      .then((built) => {
+        if (!alive) return
+        setCtx(built)
+        setHtml(documentHtml(kind, event, built))
+      })
       .catch(() => alive && setError('The document couldn’t be built.'))
     return () => {
       alive = false
@@ -67,7 +91,8 @@ export default function PrintPreviewDialog({
     printFrame(frame)
   }
 
-  const expectedPages = kind === 'cards' ? cardPageCount(event.content.topic.situations.length) : kind === 'programme' ? 1 : null
+  const expectedPages = kind === 'cards' ? cardPageCount(event.content.topic.situations.length) : kind === 'programme' ? programmePageCount({ song: ctx?.song ?? null }) : null
+  const lyricsMissing = kind === 'programme' && ctx !== null && Boolean(event.content.song.activityId) && !ctx.song
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={`${DOCUMENT_TITLES[kind]} preview`}>
@@ -86,6 +111,8 @@ export default function PrintPreviewDialog({
         <div className="space-y-1.5 border-b border-slate-200 px-4 py-2 text-sm">
           {printBlocker && <p className="text-amber-800">{printBlocker} The preview shows placeholder QR codes.</p>}
           {kind === 'cards' && <p className="font-medium text-slate-700">{CARDS_PRINT_NOTE}</p>}
+          {kind === 'programme' && !event.content.song.activityId && <p className="text-slate-600">No song chosen in Part 6, so there’s no lyrics page.</p>}
+          {lyricsMissing && <p className="text-amber-800">The song’s lyrics couldn’t be loaded, so the lyrics page is left out.</p>}
           {error && <p className="text-red-600">{error}</p>}
           {checking ? (
             <p className="flex items-center gap-1.5 text-slate-500">
