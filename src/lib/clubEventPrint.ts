@@ -3,6 +3,7 @@ import { getPhoneme } from '../data/phonemes'
 import { QR_SITE_URL } from './qrTracking'
 import { scenarioConversationLink } from './roleCardPrint'
 import { PRINT_FONTS, escHtml as esc } from './printFrame'
+import { tokenizeLyrics } from './lyricsGapFill'
 import {
   PART_TITLES,
   clubPracticePath,
@@ -20,7 +21,8 @@ import {
 
 /**
  * The club event's three printable documents (A4, browser print): the host script (several
- * pages), the participant programme (exactly one page) and the situation cards (double-sided,
+ * pages), the participant programme (one Art Deco page, plus the song's lyrics on a second page
+ * when a song is chosen and its lyrics load) and the situation cards (double-sided,
  * three situations per sheet: page A = Role A of situations 1–3, page B = Role B of the same
  * three in the same order). Every text is escaped. Fixed boxes carry data-fit for the overflow
  * check (src/lib/printFrame.ts). QR codes need a published event (the editor enforces it); a
@@ -43,7 +45,18 @@ export interface PrintContext {
   practiceQr: string
   /** By situation key (scenario id or conversation id). */
   conversationQr: Record<string, string>
+  /** The chosen song's lyrics for the programme's second page; null = no song chosen or it couldn't be loaded. */
+  song: PrintSong | null
 }
+
+export interface PrintSong {
+  title: string
+  artist: string
+  lyrics: string
+}
+
+/** Loads a lyrics activity by id (the lyrics tool's library call); null when it can't be read. */
+export type LyricsLoader = (activityId: string) => Promise<PrintSong | null>
 
 const qrSvg = (url: string) =>
   QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#111827', light: '#ffffff' } })
@@ -54,15 +67,27 @@ export function practiceUrl(eventId: string): string {
   return `${QR_SITE_URL}${clubPracticePath(eventId)}`
 }
 
-export async function buildPrintContext(event: ClubEvent, live: boolean): Promise<PrintContext> {
-  if (!live) return { live, practiceQr: PLACEHOLDER_QR, conversationQr: {} }
+async function loadSong(event: ClubEvent, loadLyrics?: LyricsLoader): Promise<PrintSong | null> {
+  const id = event.content.song.activityId
+  if (!id || !loadLyrics) return null
+  try {
+    const song = await loadLyrics(id)
+    return song && song.lyrics.trim() ? song : null
+  } catch {
+    return null
+  }
+}
+
+export async function buildPrintContext(event: ClubEvent, live: boolean, loadLyrics?: LyricsLoader): Promise<PrintContext> {
+  const song = await loadSong(event, loadLyrics)
+  if (!live) return { live, practiceQr: PLACEHOLDER_QR, conversationQr: {}, song }
   const entries = await Promise.all(
     event.content.topic.situations.map(async (s) => {
       const id = s.kind === 'existing' ? s.scenarioId : s.conversationId
       return [situationKey(s), await qrSvg(scenarioConversationLink(id))] as const
     }),
   )
-  return { live, practiceQr: await qrSvg(practiceUrl(event.id)), conversationQr: Object.fromEntries(entries) }
+  return { live, practiceQr: await qrSvg(practiceUrl(event.id)), conversationQr: Object.fromEntries(entries), song }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -290,53 +315,130 @@ export function hostScriptHtml(event: ClubEvent, ctx: PrintContext): string {
 }
 
 // ---------------------------------------------------------------------------------------------
-// 2. Participant programme (exactly one A4 page)
+// 2. Participant programme (one A4 page, plus a lyrics page when a song is chosen)
+
+/** Most "Let's talk" questions the programme shows (the host script keeps them all). */
+export const PROGRAMME_QUESTIONS_MAX = 5
+
+const GOLD = '#c9a227'
+
+/** Stepped Art Deco corner (the club poster's frame), drawn top-left and rotated for the others. */
+const DECO_CORNERS = [0, 90, 180, 270]
+  .map(
+    (deg, i) =>
+      `<svg class="corner c${i}" viewBox="0 0 28 28" style="transform: rotate(${deg}deg)" aria-hidden="true"><g fill="none" stroke="${GOLD}" stroke-width="1.4"><path d="M1 27V1h26"/><path d="M6 22V6h16"/><path d="M11 17v-6h6"/></g></svg>`,
+  )
+  .join('')
+
+/** The sunburst fan from the poster's crest. */
+const DECO_FAN = (() => {
+  const rays = Array.from({ length: 11 }, (_, i) => {
+    const a = Math.PI - (i + 1) * (Math.PI / 12)
+    return `<line x1="60" y1="58" x2="${(60 + 54 * Math.cos(a)).toFixed(1)}" y2="${(58 - 54 * Math.sin(a)).toFixed(1)}"/>`
+  }).join('')
+  return `<svg class="fan" viewBox="0 0 120 60" aria-hidden="true"><g stroke="${GOLD}" stroke-width="2" fill="none"><path d="M4 58a56 56 0 0 1 112 0"/>${rays}</g><path d="M44 58a16 16 0 0 1 32 0z" fill="${GOLD}"/></svg>`
+})()
+
+const DECO_FOOT = '<div class="foot" aria-hidden="true"><span></span>avln.hu<span></span></div>'
+
+const DECO_DIVIDER ='<div class="divider" aria-hidden="true"><span></span><i></i><span></span></div>'
 
 const PROGRAMME_CSS = `${BASE_CSS}
   @page { size: A4 portrait; margin: 9mm; }
-  .page { width: 192mm; height: 278mm; overflow: hidden; display: flex; flex-direction: column; gap: 2.5mm; font-size: 8.5pt; line-height: 1.3; }
+  .page { width: 192mm; height: 278mm; overflow: hidden; font-size: 8.5pt; line-height: 1.3; break-after: page; }
+  .page:last-child { break-after: auto; }
   @media screen { .page { width: 210mm; height: 296mm; padding: 9mm; } }
-  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 4mm; border-bottom: 0.6mm solid #c9a227; padding-bottom: 1.5mm; }
-  header h1 { font-size: 17pt; line-height: 1.05; }
-  .kicker { margin: 0; font-size: 7pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #8a6d14; }
-  .date { margin: 0; color: #374151; font-size: 8.5pt; text-align: right; white-space: nowrap; }
-  .timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8mm 3mm; }
+  .frame { position: relative; height: 100%; border: 0.8mm solid ${GOLD}; padding: 1.3mm; }
+  .inner { position: relative; height: 100%; border: 0.3mm solid ${GOLD}; padding: 5mm 6.5mm 5.5mm; display: flex; flex-direction: column; gap: 2.6mm; overflow: hidden; }
+  .corner { position: absolute; width: 9mm; height: 9mm; }
+  .c0 { left: 1.2mm; top: 1.2mm; } .c1 { right: 1.2mm; top: 1.2mm; } .c2 { right: 1.2mm; bottom: 1.2mm; } .c3 { left: 1.2mm; bottom: 1.2mm; }
+  .band { position: relative; background: #0f2a24; color: #f6ecd2; text-align: center; padding: 2.5mm 8mm 3.2mm; border: 1.1mm double ${GOLD}; margin: 2mm 4mm 0; }
+  .band .fan { display: block; width: 26mm; height: 13mm; margin: 0 auto 1mm; }
+  .kicker { margin: 0; font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 7.5pt; font-weight: 700; letter-spacing: 0.32em; text-transform: uppercase; color: #e9d28a; }
+  .band h1 { color: #f6ecd2; font-size: 23pt; line-height: 1.08; margin: 0.8mm 0 0.6mm; letter-spacing: 0.02em; }
+  .band .date { margin: 0; font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 8pt; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: #e9d28a; }
+  .divider { display: flex; align-items: center; gap: 2.5mm; margin: 0 6mm; }
+  .divider span { flex: 1; height: 0.3mm; background: ${GOLD}; }
+  .divider i { width: 2mm; height: 2mm; background: ${GOLD}; transform: rotate(45deg); }
+  .timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2mm 3mm; padding: 0 1mm; }
   .timeline div { display: flex; gap: 1.5mm; }
-  .timeline .t { font-weight: 700; font-variant-numeric: tabular-nums; color: #0f2a24; }
-  .timeline .net { color: #4b5563; border-left: 0.4mm dashed #9ca3af; padding-left: 1.5mm; }
-  .card { border: 0.3mm solid #d6c48a; border-radius: 2mm; padding: 1.6mm 2.5mm; break-inside: avoid; margin-bottom: 2.5mm; }
-  h2 { font-size: 10.5pt; margin-bottom: 0.6mm; }
+  .timeline .t { font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; color: #8a6d14; }
+  .timeline .net { color: #4b5563; border-left: 0.4mm dashed ${GOLD}; padding-left: 1.5mm; }
+  .card { border: 0.9mm double ${GOLD}; padding: 1.8mm 2.8mm 2mm; break-inside: avoid; margin-bottom: 2.6mm; background: #fff; }
+  h2 { font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 8.6pt; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #0f2a24; margin-bottom: 1mm; display: flex; align-items: center; gap: 1.8mm; }
+  h2::before { content: ''; flex: none; width: 1.7mm; height: 1.7mm; background: ${GOLD}; transform: rotate(45deg); }
   .shadow { display: grid; grid-template-columns: 1fr 20mm; gap: 3mm; margin-bottom: 0; }
   .shadow .qr svg, .shadow .qr-placeholder { width: 20mm; height: 20mm; }
   .shadow .qr p { margin: 0.6mm 0 0; font-size: 6.3pt; color: #6b7280; text-align: center; }
   .shadow p { margin: 0 0 0.6mm; }
-  .k { font-weight: 700; color: #8a6d14; font-size: 7pt; letter-spacing: 0.06em; text-transform: uppercase; }
+  .k { font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-weight: 700; color: #8a6d14; font-size: 7pt; letter-spacing: 0.1em; text-transform: uppercase; }
   .twister { font-style: italic; }
-  .flow { flex: 1; min-height: 0; column-count: 2; column-gap: 4mm; column-fill: auto; overflow: hidden; }
+  .flow { flex: 1; min-height: 0; column-count: 2; column-gap: 5mm; column-fill: balance; overflow: hidden; }
+  .foot { display: flex; align-items: center; gap: 2.5mm; margin: 0 6mm; font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 6.8pt; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; color: #8a6d14; }
+  .foot span { flex: 1; height: 0.3mm; background: ${GOLD}; }
   p { margin: 0; }
-  .label { margin: 1mm 0 0.2mm; font-size: 7pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8a6d14; }
-  ul, ol { padding-left: 4mm; }
-  ol li, ul li { margin-bottom: 0.3mm; }
+  ul, ol { padding-left: 4.5mm; }
+  ol li, ul li { margin-bottom: 0.4mm; }
+  ol li::marker { color: #8a6d14; font-weight: 700; }
   .vocab p { margin-bottom: 0.4mm; }
   .vocab b { color: #0f2a24; }
   .framing { font-style: italic; }
+  .lyrics { flex: 1; min-height: 0; overflow: hidden; padding: 0 2mm; }
+  .lyrics.two { column-count: 2; column-gap: 7mm; column-rule: 0.3mm solid #e9d28a; column-fill: auto; }
+  .lyrics p { break-inside: avoid; }
+  .lyrics .hd { font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 0.8em; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #8a6d14; margin-top: 1.2mm; }
+  .lyrics .gap { height: 0.9em; }
 `
+
+function programmeFrame(dataFit: string, content: string): string {
+  return `<div class="page" data-fit="${esc(dataFit)}"><div class="frame"><div class="inner">${DECO_CORNERS}${content}</div></div></div>`
+}
+
+/** Font size for the lyrics page by the rows in the fuller column: long songs get smaller type so they still fit one page. */
+function lyricsFontPt(rowsPerColumn: number): number {
+  if (rowsPerColumn <= 34) return 9.8
+  if (rowsPerColumn <= 40) return 8.8
+  if (rowsPerColumn <= 46) return 8
+  if (rowsPerColumn <= 52) return 7.2
+  return 6.6
+}
+
+function lyricsPage(event: ClubEvent, song: PrintSong): string {
+  const lines = tokenizeLyrics(song.lyrics).lines.map((l) => ({ kind: l.kind, text: l.tokens.map((t) => t.text).join('') }))
+  // Trim blank lines at either end; keep one blank line between stanzas.
+  while (lines.length && lines[0].kind === 'blank') lines.shift()
+  while (lines.length && lines[lines.length - 1].kind === 'blank') lines.pop()
+  const shown = lines.filter((l, i) => !(l.kind === 'blank' && lines[i - 1]?.kind === 'blank'))
+  const twoColumns = shown.length > 30
+  const fontPt = lyricsFontPt(Math.ceil(shown.length / (twoColumns ? 2 : 1)))
+  const body = shown
+    .map((l) => (l.kind === 'blank' ? '<p class="gap"></p>' : l.kind === 'header' ? `<p class="hd">${esc(l.text.trim())}</p>` : `<p>${esc(l.text)}</p>`))
+    .join('')
+  const songQuestions = event.content.song.questions.filter((q) => q.trim())
+  return programmeFrame(
+    'The lyrics page',
+    `<header class="band">${DECO_FAN}<p class="kicker">Avalon English Club · Song</p><h1>${esc(song.title || event.content.song.title || 'Song')}</h1>${
+      song.artist ? `<p class="date">${esc(song.artist)}</p>` : ''
+    }</header>
+    ${DECO_DIVIDER}
+    <div class="lyrics${twoColumns ? ' two' : ''}" style="font-size:${fontPt}pt" data-fit="The song lyrics">${body}</div>
+    ${songQuestions.length ? `<div class="card" style="margin-bottom:0"><h2>Let’s talk about the song</h2>${list(songQuestions)}</div>` : ''}`,
+  )
+}
 
 export function programmeHtml(event: ClubEvent, ctx: PrintContext): string {
   const c = event.content
   const rows = timeline(c)
   const sh = c.shadowing
-  const op = c.opening
-  const versions = [op.groupType !== 'long' ? op.newcomers : null, op.groupType !== 'new' ? op.regulars : null].filter((v): v is OpeningVersion => Boolean(v))
-  // Short starters only: a few of each kind from the version(s) used at this event.
-  const openers = versions.flatMap((v) => v.openers).slice(0, 4)
-  const followUps = versions.flatMap((v) => v.followUps).slice(0, 3)
+  const situationTitles = c.topic.situations.map((s) => s.title).filter((t) => t.trim())
 
-  const body = `<div class="page" data-fit="The programme page">
-    <header><div><p class="kicker">Avalon English Club</p><h1>${esc(event.theme || 'Club session')}</h1></div><p class="date">${esc(longDate(event.eventDate))}</p></header>
+  const first = programmeFrame(
+    'The programme page',
+    `<header class="band">${DECO_FAN}<p class="kicker">Avalon English Club</p><h1>${esc(event.theme || 'Club session')}</h1><p class="date">${esc(longDate(event.eventDate))}</p></header>
     <div class="timeline">${rows
       .map((r) => `<div class="${r.id === 'networking' ? 'net' : ''}"><span class="t">${esc(r.start)}</span><span>${r.number !== null ? `${r.number}. ` : ''}${esc(r.title)}</span></div>`)
       .join('')}</div>
+    ${DECO_DIVIDER}
     <div class="card shadow"><div>
       <h2>Shadowing ${esc(soundLabel(sh.phonemeId))}</h2>
       <p><span class="k">Words</span> ${esc(sh.words.map((w) => w.text).join(' · '))}</p>
@@ -344,13 +446,20 @@ export function programmeHtml(event: ClubEvent, ctx: PrintContext): string {
       <p><span class="k">Tongue twister</span> <span class="twister">${esc(sh.twister)}</span></p></div>
       <div class="qr">${ctx.practiceQr}<p>Practise at home</p></div></div>
     <div class="flow" data-fit="The programme's two columns">
-      <div class="card"><h2>Starting a conversation</h2>${list(openers)}${followUps.length ? `<p class="label">Following up</p>${list(followUps)}` : ''}</div>
       <div class="card vocab"><h2>Words and phrases</h2>${c.topic.vocab.map((v) => `<p><b>${esc(v.term)}</b> – ${esc(v.meaning)}</p>`).join('')}</div>
-      <div class="card"><h2>Let’s talk</h2>${questions(c.conversation.questions, false)}</div>
+      <div class="card"><h2>Situations</h2>${situationTitles.length ? `<ol>${situationTitles.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>` : '<p class="empty">—</p>'}</div>
+      <div class="card"><h2>Let’s talk</h2>${questions(c.conversation.questions.slice(0, PROGRAMME_QUESTIONS_MAX), false)}</div>
       <div class="card"><h2>Panel discussion</h2><p class="framing">${esc(c.panel.framing)}</p></div>
     </div>
-  </div>`
+    ${DECO_FOOT}`,
+  )
+  const body = ctx.song ? first + lyricsPage(event, ctx.song) : first
   return doc(`Programme – ${event.eventDate} – ${event.theme}`, PROGRAMME_CSS, body)
+}
+
+/** Pages the programme prints on: one, plus the lyrics page when the song's lyrics are loaded. */
+export function programmePageCount(ctx: Pick<PrintContext, 'song'>): number {
+  return ctx.song ? 2 : 1
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -10,7 +10,7 @@ import type { VoiceGender } from './types.js'
  * limits (a role card must fit its third of an A4 page), sanitising and the publishing checks.
  *
  * The programme (single source of truth, also on the public /club page):
- *   1 Shadowing · 2 Opening round: starting a conversation · 3 Topic work and situational
+ *   1 Shadowing · 2 Introduction / opening round · 3 Topic work and situational
  *   English · 4 Conversation on the topic · 5 Panel discussion · 6 Song — exactly 60 minutes —
  *   then Networking, not numbered and outside the 60.
  */
@@ -24,7 +24,7 @@ export type TimedId = PartId | 'networking'
 
 export const PART_TITLES: Record<TimedId, string> = {
   shadowing: 'Shadowing',
-  opening: 'Opening round: starting a conversation',
+  opening: 'Introduction / opening round',
   topic: 'Topic work and situational English',
   conversation: 'Conversation on the topic',
   panel: 'Panel discussion',
