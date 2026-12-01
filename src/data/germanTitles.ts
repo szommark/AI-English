@@ -71,6 +71,7 @@ export const categoryDe: Record<string, string> = {
 }
 
 export const subcategoryDe: Record<string, string> = {
+  'christmas-market': 'Weihnachtsmarkt',
   restaurant: 'Restaurant',
   hotel: 'Hotel',
   airport: 'Flughafen',
@@ -157,4 +158,7 @@ export const scenarioDe: Record<string, string> = {
   'networking-conference-coffee': 'Kaffeepause auf einer Konferenz',
   'networking-elevator-pitch': 'Der Elevator Pitch beim Networking-Abend',
   'networking-follow-up-coffee': 'Das Kaffee-Treffen danach',
+  'christmas-market-mulled-wine': 'Glühwein auf dem Weihnachtsmarkt',
+  'christmas-market-handmade-gift': 'Ein handgemachtes Geschenk auf dem Weihnachtsmarkt kaufen',
+  'christmas-market-local-chat': 'Plaudern mit einer Einheimischen auf dem Weihnachtsmarkt',
 }
