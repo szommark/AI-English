@@ -77,7 +77,7 @@ const VOWEL_IDS = new Set([
  * Sound Bank ids for one phoneme of a word. Azure has a single "l"; one that isn't followed by a
  * vowel (ball, milk) is the dark l, which has its own sheet.
  */
-function idsForPhonemeAt(phonemes: PronunciationPhonemeDetail[], index: number): string[] {
+export function idsForPhonemeAt(phonemes: PronunciationPhonemeDetail[], index: number): string[] {
   const ids = phonemeIdsForLabel(phonemes[index].phoneme)
   if (!ids.includes('l')) return ids
   const next = phonemes[index + 1]

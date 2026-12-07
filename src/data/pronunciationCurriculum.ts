@@ -42,6 +42,13 @@ export interface PronunciationSoundItem {
   oddOneOutSets: OddOneOutSet[]
   dictationSentences: DictationSentence[]
   productionSentences: string[]
+  /**
+   * Sound Bank ids the production sentence is scored on (70% these, 30% the rest of each word; see
+   * soundSheetScoring). Word stress uses the weak vowel: Hungarian learners give unstressed syllables a full
+   * vowel, which Azure hears as another sound. Absent (weak forms): Azure's overall score, as its dictionary
+   * has the strong forms of function words.
+   */
+  productionFocus?: string[]
 }
 
 export const pronunciationCurriculum: PronunciationSoundItem[] = [
@@ -67,6 +74,7 @@ export const pronunciationCurriculum: PronunciationSoundItem[] = [
       { text: 'This is the thirty-third floor.', keyWords: ['This', 'the', 'thirty-third'] },
     ],
     productionSentences: ['Think about the three thin threads.', 'That thing is worth thirty dollars.'],
+    productionFocus: ['th-voiceless', 'th-voiced'],
   },
   {
     id: 'w-vs-v',
@@ -90,6 +98,7 @@ export const pronunciationCurriculum: PronunciationSoundItem[] = [
       { text: 'The van went west on Vine Street.', keyWords: ['van', 'went', 'west', 'Vine'] },
     ],
     productionSentences: ['Vera waved at the very tall window.', 'We watched the van drive away.'],
+    productionFocus: ['w', 'v'],
   },
   {
     id: 'ae-vs-e',
@@ -113,6 +122,7 @@ export const pronunciationCurriculum: PronunciationSoundItem[] = [
       { text: 'Ten men said they were sad.', keyWords: ['Ten', 'men', 'said', 'sad'] },
     ],
     productionSentences: ['Dad had a bad hat and a red bag.', 'Ann said the man ran back again.'],
+    productionFocus: ['ae', 'dress'],
   },
   {
     id: 'schwa',
@@ -149,6 +159,7 @@ export const pronunciationCurriculum: PronunciationSoundItem[] = [
       { text: 'There was a banana on the table.', keyWords: ['a', 'banana', 'the', 'table'] },
     ],
     productionSentences: ['I asked about the problem again.', 'She was away for about a week.'],
+    productionFocus: ['schwa'],
   },
   {
     id: 'word-stress',
@@ -173,6 +184,7 @@ export const pronunciationCurriculum: PronunciationSoundItem[] = [
       { text: 'She wrote a report about the project.', keyWords: ['report', 'about', 'project'] },
     ],
     productionSentences: ['Please tell me about your holiday.', 'What is this present about?'],
+    productionFocus: ['schwa'],
   },
   {
     id: 'weak-forms',
@@ -229,6 +241,7 @@ export const pronunciationCurriculum: PronunciationSoundItem[] = [
       { text: 'Rita ran around the rocky river.', keyWords: ['Rita', 'ran', 'around', 'rocky', 'river'] },
     ],
     productionSentences: ['Rita read a red book right away.', 'The rabbit ran across the road.'],
+    productionFocus: ['r'],
   },
   {
     id: 'dark-l',
@@ -256,6 +269,7 @@ export const pronunciationCurriculum: PronunciationSoundItem[] = [
       { text: 'We feel well after a cold meal.', keyWords: ['feel', 'well', 'cold', 'meal'] },
     ],
     productionSentences: ['The tall child fell off the old wall.', 'Bill will sell the small bell.'],
+    productionFocus: ['dark-l'],
   },
   {
     id: 'ou-vs-o',
@@ -283,6 +297,7 @@ export const pronunciationCurriculum: PronunciationSoundItem[] = [
       { text: 'I hope we go home slowly.', keyWords: ['hope', 'go', 'home', 'slowly'] },
     ],
     productionSentences: ['Joe hopes to go home alone.', 'Oh no, the boat won\'t go slow.'],
+    productionFocus: ['goat', 'palm'],
   },
   {
     id: 'ng-sound',
@@ -311,6 +326,7 @@ export const pronunciationCurriculum: PronunciationSoundItem[] = [
       { text: 'The young king was bringing a ring.', keyWords: ['young', 'king', 'bringing', 'ring'] },
     ],
     productionSentences: ['The king is singing a long song.', 'Everything is going wrong this morning.'],
+    productionFocus: ['ng'],
   },
 ]
 

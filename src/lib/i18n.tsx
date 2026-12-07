@@ -513,6 +513,7 @@ const messages = {
     de: 'Wir haben diesen Laut in der Aufnahme nicht gefunden.',
   },
   sndWordMissing: { hu: 'nem hallottuk', en: 'not heard', de: 'nicht gehört' },
+  sndHeardWord: { hu: 'Ezt hallottuk: „{word}”', en: 'Heard as “{word}”', de: 'Gehört als „{word}“' },
   sndPractiseShort: { hu: 'Gyakorold:', en: 'Practise:', de: 'Üben:' },
   sndPractiseToo: {
     hu: 'Ezeket a hangokat is érdemes gyakorolnod:',

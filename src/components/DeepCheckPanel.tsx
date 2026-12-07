@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Mic } from 'lucide-react'
 import { logDeepCheck, requestDeepCheckToken, type DeepCheckLimitError } from '../lib/api'
 import { playBeep, primeBeep } from '../lib/beep'
@@ -16,11 +16,14 @@ export default function DeepCheckPanel({
   targetSentence,
   locale = 'en-US',
   onResult,
+  renderResult,
 }: {
   scenarioId: string
   targetSentence: string
   locale?: 'en-US' | 'en-GB'
   onResult?: (result: PronunciationCheckResult) => void
+  /** Replaces the default result card. */
+  renderResult?: (result: PronunciationCheckResult) => ReactNode
 }) {
   const { t } = useLanguage()
   const [status, setStatus] = useState<Status>('idle')
@@ -101,7 +104,7 @@ export default function DeepCheckPanel({
       {status === 'error' && <p className="mt-2 text-xs text-red-600">{errorMessage}</p>}
       {status === 'done' && result && (
         <div className="mt-2">
-          <PronunciationResultCard result={result} targetSentence={targetSentence} />
+          {renderResult ? renderResult(result) : <PronunciationResultCard result={result} targetSentence={targetSentence} />}
         </div>
       )}
     </div>
