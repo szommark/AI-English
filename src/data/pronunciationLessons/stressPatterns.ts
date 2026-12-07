@@ -109,7 +109,7 @@ export const stressPatterns: LessonSession = {
           { type: 'syllable-tap', audio: 'volunteer', target: 'volunteer', syllables: ['vol', 'un', 'teer'], stressed: 2, explainHu: '-eer: vol-un-TEER.' },
           { type: 'syllable-tap', audio: 'Chinese', target: 'Chinese', syllables: ['Chi', 'nese'], stressed: 1, explainHu: '-ese: Chi-NESE.' },
           { type: 'syllable-tap', audio: 'enjoyment', target: 'enjoyment', syllables: ['en', 'joy', 'ment'], stressed: 1, explainHu: '-ment nem mozdítja a hangsúlyt: en-JOY → en-JOY-ment.' },
-          { type: 'listen-choose', promptHu: 'Hol van a hangsúly a „community" szóban? (-ity végződés)', options: ['COM-mu-ni-ty', 'com-MU-ni-ty', 'com-mu-NI-ty', 'com-mu-ni-TY'], correct: 1, explainHu: 'Az -ity előtt két szótaggal: com-MU-ni-ty.' },
+          { type: 'listen-choose', audio: 'community', promptHu: 'Hol van a hangsúly a „community" szóban? (-ity végződés)', options: ['COM-mu-ni-ty', 'com-MU-ni-ty', 'com-mu-NI-ty', 'com-mu-ni-TY'], correct: 1, explainHu: 'Az -ity előtt két szótaggal: com-MU-ni-ty.' },
           { type: 'listen-choose', audio: 'nationality', promptHu: 'Hallgasd meg: hol van a hangsúly?', options: ['NA-tion-al-i-ty', 'na-TION-al-i-ty', 'na-tion-AL-i-ty', 'na-tion-al-i-TY'], correct: 2, explainHu: 'na-tion-AL-i-ty: az -ity előtti szótag hangsúlyos.' },
         ],
       },
