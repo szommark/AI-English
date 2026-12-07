@@ -1,4 +1,3 @@
-import type { PronunciationCheckResult } from '../../lib/types'
 import { overallSessionScore, PRODUCTION_WEIGHT } from '../../lib/pronunciationScoring'
 import type { RoundResult } from './StageSummary'
 import { sheet, useSheetLook } from './DrillCard'
@@ -29,7 +28,7 @@ export default function SessionSummaryStage({
   ooResults,
   dictationStats,
   perceptionScore,
-  productionResult,
+  productionScore = null,
   onFinish,
 }: {
   /** Present only when the tile has a card deck. */
@@ -40,7 +39,7 @@ export default function SessionSummaryStage({
   /** Undefined when the learner skipped straight to production — the total is then production alone. */
   perceptionScore: number | undefined
   /** Absent for a listening-only funnel (the Sound Bank sheet's Hearing tab): the total is then perception alone. */
-  productionResult?: PronunciationCheckResult | null
+  productionScore?: number | null
   onFinish: () => void
 }) {
   const sheetLook = useSheetLook()
@@ -48,7 +47,6 @@ export default function SessionSummaryStage({
   const ratioScore = (results: RoundResult[]) =>
     results.length > 0 ? Math.round((results.filter((r) => r.correct).length / results.length) * 100) : null
   const tally = (results: RoundResult[]) => `${results.filter((r) => r.correct).length}/${results.length}`
-  const productionScore = productionResult?.scores.pronunciation ?? null
   const cardScore = cardResults ? ratioScore(cardResults) : null
   const fcScore = ratioScore(fcResults)
   const ooScore = ratioScore(ooResults)

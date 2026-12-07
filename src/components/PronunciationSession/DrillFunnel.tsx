@@ -6,6 +6,7 @@ import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis'
 import { scoreDictation } from '../../lib/wordMatch'
 import { recordPronunciationAttempt } from '../../lib/pronunciationProgressApi'
 import { perceptionScoreFromRatios } from '../../lib/pronunciationScoring'
+import { scoreItem } from '../../lib/soundSheetScoring'
 import { awardClientXp } from '../../lib/gamificationApi'
 import type { PronunciationCheckResult } from '../../lib/types'
 import DrillCard, { useSheetLook } from './DrillCard'
@@ -88,8 +89,8 @@ function shuffleIndices(n: number): number[] {
  * (forced-choice → odd-one-out → dictation → production), with a tick/cross recap after each
  * multi-round stage and a combined score summary at the end. When the tile has a card deck
  * (`phoneme.swipeWords`) it runs first as a fifth, warm-up stage in the same panel. Perception
- * score is the average of the free stages' accuracy ratios; production score comes straight from Azure's
- * overall pronunciation score. Both are recorded once, together, when production finishes —
+ * score is the average of the free stages' accuracy ratios; production score is the sentence scored on the
+ * item's `productionFocus` sounds (Azure's overall score for an item without them). Both are recorded once, together, when production finishes —
  * see docs/pronunciation-session-brief.md.
  *
  * `accent` (the learner's preference) drives the free stages' audio. The production stage
@@ -279,12 +280,18 @@ export default function DrillFunnel({
     setStage('production')
   }
 
+  function productionScoreOf(result: PronunciationCheckResult): number {
+    return soundItem.productionFocus
+      ? scoreItem(result, productionSentence, soundItem.productionFocus).score
+      : result.scores.pronunciation
+  }
+
   async function handleProductionResult(result: PronunciationCheckResult) {
     setProductionResult(result)
     try {
       await recordPronunciationAttempt(soundItem.id, {
         perceptionScore: perceptionScoreRef.current,
-        productionScore: Math.round(result.scores.pronunciation),
+        productionScore: Math.round(productionScoreOf(result)),
       })
     } catch (err) {
       console.error('Failed to record pronunciation progress', err)
@@ -342,7 +349,7 @@ export default function DrillFunnel({
     },
     ...(listeningOnly
       ? []
-      : [{ label: 'Kiejtés', score: productionResult ? `${Math.round(productionResult.scores.pronunciation)}%` : undefined }]),
+      : [{ label: 'Kiejtés', score: productionResult ? `${Math.round(productionScoreOf(productionResult))}%` : undefined }]),
   ]
 
   const controls = (
@@ -433,6 +440,7 @@ export default function DrillFunnel({
             done={productionResult !== null}
             onResult={handleProductionResult}
             onContinue={() => setStage('session-summary')}
+            focus={soundItem.productionFocus}
           />
         )}
         {stage === 'session-summary' && (productionResult || listeningOnly) && (
@@ -442,7 +450,7 @@ export default function DrillFunnel({
             ooResults={ooResults}
             dictationStats={dictationStats}
             perceptionScore={perceptionScoreRef.current}
-            productionResult={productionResult}
+            productionScore={productionResult ? productionScoreOf(productionResult) : null}
             onFinish={onItemComplete}
           />
         )}

@@ -4,9 +4,9 @@ import type { Phoneme } from '../../data/phonemes'
 import { anchorHighlight, type PhonemePractice } from '../../data/phonemePractice'
 import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis'
 import { useLanguage } from '../../lib/i18n'
-import { focusSoundResult } from '../../lib/phonemeLabels'
 import { SOUND_CHECK_PREFIX } from '../../lib/pronunciationConfig'
 import { recordPronunciationAttempt } from '../../lib/pronunciationProgressApi'
+import { scoreItem, withoutWrongWords } from '../../lib/soundSheetScoring'
 import { playSoundClip } from '../../lib/soundClip'
 import type { PronunciationCheckResult } from '../../lib/types'
 import { PRODUCTION_ASSESSMENT_ACCENT } from '../../lib/voiceSelection'
@@ -23,6 +23,7 @@ interface Stage {
 
 interface StageOutcome {
   score: number
+  /** Without words said as a different word, whose sounds aren't this item's (for the Practise links). */
   results: PronunciationCheckResult[]
 }
 
@@ -34,6 +35,7 @@ const average = (scores: number[]) => scores.reduce((sum, s) => sum + s, 0) / sc
  * only the focus sound scored, then 3 words), Minimal pairs (3) and Sentence (1). Each session ends with
  * its own result; after the last comes the overall result: each session's bar with the other sounds that
  * went wrong in it underneath, and the sessions' average. Assessed and modelled in en-US, like every Azure check.
+ * Items are scored on the sheet's sound (see soundSheetScoring), not on Azure's overall score.
  */
 export default function SoundPronunciationTab({
   phoneme,
@@ -96,22 +98,23 @@ export default function SoundPronunciationTab({
 
   function renderResult(item: ShadowItem, result: PronunciationCheckResult) {
     return item === anchorItem ? (
-      <FocusSoundResultView result={result} focusId={phoneme.id} />
+      <FocusSoundResultView result={result} focusId={phoneme.id} reference={item.text} />
     ) : (
-      <WordResultsView result={result} targetText={item.text} />
+      <WordResultsView result={result} targetText={item.text} focusId={phoneme.id} />
     )
   }
 
   function scoreOf(item: ShadowItem, result: PronunciationCheckResult) {
-    if (item !== anchorItem) return result.scores.pronunciation
-    const focus = focusSoundResult(result.words[0], phoneme.id)
-    return focus ? (focus.heardAs ? 0 : focus.score) : result.scores.pronunciation
+    return scoreItem(result, item.text, phoneme.id, { focusOnly: item === anchorItem }).score
   }
 
   function handleStageFinished(stageIndex: number, results: PronunciationCheckResult[]) {
     if (results.length === 0) return
     const items = stages[stageIndex].items
-    const outcome = { score: average(results.map((r, i) => scoreOf(items[i], r))), results }
+    const outcome = {
+      score: average(results.map((r, i) => scoreOf(items[i], r))),
+      results: results.map((r, i) => withoutWrongWords(r, items[i].text)),
+    }
     const next = { ...outcomesRef.current, [stageIndex]: outcome }
     outcomesRef.current = next
     setOutcomes(next)
