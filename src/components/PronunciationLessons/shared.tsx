@@ -1,4 +1,5 @@
 import { SpeakerIcon } from '../icons/AudioIcons'
+import { PLAY_FIRST_PULSE } from '../PronunciationSession/PlayFirst'
 
 /** Fisher-Yates shuffle of [0, 1, ..., n-1]. */
 export function shuffleIndices(n: number): number[] {
@@ -10,12 +11,23 @@ export function shuffleIndices(n: number): number[] {
   return arr
 }
 
-export function ReplayButton({ onClick, label = 'Lejátszás', disabled = false }: { onClick: () => void; label?: string; disabled?: boolean }) {
+export function ReplayButton({
+  onClick,
+  label = 'Lejátszás',
+  disabled = false,
+  pulse = false,
+}: {
+  onClick: () => void
+  label?: string
+  disabled?: boolean
+  /** The first step of a listen-and-choose step: pulses until pressed. */
+  pulse?: boolean
+}) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
-      className="flex items-center gap-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-medium px-3 py-1.5 hover:bg-rose-50 disabled:opacity-40"
+      className={`flex items-center gap-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-medium px-3 py-1.5 hover:bg-rose-50 disabled:opacity-40 ${pulse ? PLAY_FIRST_PULSE : ''}`}
     >
       <SpeakerIcon className="h-3.5 w-3.5" />
       {label}

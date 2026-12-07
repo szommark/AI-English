@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { SpeakerIcon } from '../icons/AudioIcons'
 import { sheet, useSheetLook } from './DrillCard'
+import { PLAY_FIRST_PULSE, PlayFirstHint } from './PlayFirst'
 
 const CARD_LABELS = ['A', 'B', 'C'] as const
 
@@ -22,6 +24,17 @@ export default function OddOneOutStage({
   answerLabelHu?: string
 }) {
   const sheetLook = useSheetLook()
+  // Cards whose word has played this round ("round-index"): a card's answer stays locked until then.
+  const [played, setPlayed] = useState<Set<string>>(() => new Set())
+  const hasPlayed = (i: number) => played.has(`${roundNumber}-${i}`)
+  // The pulse walks A → B → C: only the first card still to be heard pulses.
+  const nextToPlay = feedback === null ? CARD_LABELS.findIndex((_, i) => !hasPlayed(i)) : -1
+
+  function play(index: 0 | 1 | 2) {
+    onPlay(index)
+    setPlayed((s) => new Set(s).add(`${roundNumber}-${index}`))
+  }
+
   return (
     <div className="space-y-4">
       <p className={sheetLook ? sheet.prompt : 'text-sm text-slate-500'}>
@@ -47,19 +60,19 @@ export default function OddOneOutStage({
             >
               <span className={sheetLook ? `${sheet.word} text-foreground` : 'text-lg font-semibold text-slate-600'}>{label}</span>
               <button
-                onClick={() => onPlay(index)}
+                onClick={() => play(index)}
                 aria-label={`${label} lejátszása`}
-                className={
+                className={`${
                   sheetLook
                     ? 'h-10 w-10 flex items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-secondary'
                     : 'h-10 w-10 flex items-center justify-center rounded-full text-rose-600 bg-rose-50 hover:bg-rose-100'
-                }
+                } ${nextToPlay === i ? PLAY_FIRST_PULSE : ''}`}
               >
                 <SpeakerIcon className={sheetLook ? 'h-4 w-4' : 'h-5 w-5'} />
               </button>
               <button
-                onClick={() => onAnswer(index)}
-                disabled={feedback !== null}
+                onClick={() => hasPlayed(index) && onAnswer(index)}
+                disabled={feedback !== null || !hasPlayed(index)}
                 className={
                   sheetLook
                     ? 'rounded-full border border-rose-200 px-3 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:cursor-default disabled:opacity-40'
@@ -72,6 +85,7 @@ export default function OddOneOutStage({
           )
         })}
       </div>
+      <PlayFirstHint show={nextToPlay !== -1} />
     </div>
   )
 }

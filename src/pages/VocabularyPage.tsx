@@ -56,6 +56,52 @@ function srsOrder(lists: WordlistSummary[]): WordlistSummary[] {
   return lists.filter((l) => l.inSrs > 0).sort((a, b) => Number(ready(b)) - Number(ready(a)))
 }
 
+/** Words to review now across the review queue (due + new today), as the home tile counts them. */
+function srsDueTotal(lists: WordlistSummary[]): number {
+  return srsOrder(lists)
+    .filter(hasSrsSession)
+    .reduce((sum, l) => sum + l.srs.dueCount + l.srs.newAvailable, 0)
+}
+
+/**
+ * The list's counts after a review session, until the refetch replaces them: the Spaced
+ * repetition bubble drops as soon as the learner is back on the tabs.
+ */
+function afterReview(data: WordlistsResponse, list: WordlistSummary, summary: SessionSummary): WordlistsResponse {
+  const done = Math.max(0, summary.reviewed - summary.saveFailures)
+  const newDone = Math.min(summary.newStarted, done)
+  return {
+    ...data,
+    lists: data.lists.map((l) =>
+      l.kind === list.kind && l.id === list.id
+        ? {
+            ...l,
+            srs: {
+              ...l.srs,
+              dueCount: Math.max(0, l.srs.dueCount - (done - newDone)),
+              newAvailable: Math.max(0, l.srs.newAvailable - newDone),
+            },
+          }
+        : l,
+    ),
+  }
+}
+
+/** Small round count on a tab label; hidden at 0, "99+" above 99. */
+function TabBubble({ n, label }: { n: number; label: string }) {
+  if (n <= 0) return null
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className="ml-1.5 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[var(--club-gold)] px-1.5 align-middle text-[11px] font-semibold leading-none tabular-nums text-[var(--club-green)]"
+    >
+      {n > 99 ? '99+' : n}
+    </span>
+  )
+}
+
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="rounded-xl bg-secondary px-4 py-3">
@@ -196,6 +242,7 @@ export default function VocabularyPage() {
             cards={view.cards}
             speech={tts}
             onFinish={(summary) => {
+              setWordlists((w) => (w ? afterReview(w, view.list, summary) : w))
               if (view.returnTo === 'tabs') {
                 setReviewSummary({ title: listTitle(view.list), summary })
                 setView({ name: 'tabs' })
@@ -320,7 +367,7 @@ export default function VocabularyPage() {
       break
 
     case 'tabs': {
-      const tabButton = (value: Tab, label: string) => (
+      const tabButton = (value: Tab, label: string, extra?: ReactNode) => (
         <button
           type="button"
           onClick={() => setTab(value)}
@@ -330,15 +377,17 @@ export default function VocabularyPage() {
           }`}
         >
           {label}
+          {extra}
         </button>
       )
       const srsLists = wordlists ? srsOrder(wordlists.lists) : []
+      const srsDue = wordlists ? srsDueTotal(wordlists.lists) : 0
       body = (
         <>
           <div className="inline-flex flex-wrap rounded-lg bg-secondary p-0.5" role="group">
             {tabButton('lists', t('vcTabLists'))}
             {tabButton('fast', t('vcTabFast'))}
-            {tabButton('srs', t('vcTabSrs'))}
+            {tabButton('srs', t('vcTabSrs'), <TabBubble n={srsDue} label={t('vcTabSrsDue', { n: srsDue })} />)}
             {tabButton('games', t('vcTabGames'))}
           </div>
 

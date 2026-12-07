@@ -173,6 +173,21 @@
   to { opacity: 1; translate: 0 0; }
 }
 
+/* Pronunciation: the play button a listen-and-choose exercise waits for (PlayFirst.tsx). */
+.play-first-pulse {
+  box-shadow: 0 0 0 3px rgb(244 63 94 / 0.35);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .play-first-pulse {
+    animation: play-first-pulse 1.6s ease-out infinite;
+  }
+}
+@keyframes play-first-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(244 63 94 / 0.45); }
+  70% { box-shadow: 0 0 0 10px rgb(244 63 94 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(244 63 94 / 0); }
+}
+
 /* Word list flip cards: both faces share one grid cell, so the card is as tall as its taller face. */
 .flashcard {
   perspective: 1200px;
