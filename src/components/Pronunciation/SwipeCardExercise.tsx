@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Volume2 } from 'lucide-react'
 import type { Phoneme, SwipeWord } from '../../data/phonemes'
 import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis'
@@ -7,6 +7,7 @@ import { awardClientXp } from '../../lib/gamificationApi'
 import DrillCard, { sheet, useSheetLook } from '../PronunciationSession/DrillCard'
 import SheetSteps from '../PronunciationSession/SheetSteps'
 import StageSummary, { type RoundResult } from '../PronunciationSession/StageSummary'
+import { PLAY_FIRST_PULSE, PlayFirstHint } from '../PronunciationSession/PlayFirst'
 
 /** XP for one finished card set, inside the drill funnel or standalone. Fire-and-forget. */
 export function awardSwipeSetXp(phonemeId: string, results: RoundResult[]) {
@@ -66,18 +67,15 @@ export function SwipeCardDeck({
 
   const current = deck[index]
 
-  useEffect(() => {
-    setHasPlayed(false)
-  }, [index])
-
   function playWord() {
     if (!current) return
     speak(current.word)
     setHasPlayed(true)
   }
 
+  // A card can't be answered (buttons or swipe) until its word has played once.
   function decide(saysTarget: boolean) {
-    if (feedback || !current) return
+    if (feedback || !current || !hasPlayed) return
     const isCorrect = saysTarget === current.isTarget
     setFeedback(isCorrect ? 'correct' : 'incorrect')
     resultsRef.current = [...resultsRef.current, { word: current.word, correct: isCorrect }]
@@ -85,12 +83,16 @@ export function SwipeCardDeck({
       setFeedback(null)
       setDragX(0)
       if (index + 1 >= deck.length) onFinish(resultsRef.current)
-      else setIndex((i) => i + 1)
+      else {
+        // Reset in the same update as the new card, so it is never answerable for a frame.
+        setHasPlayed(false)
+        setIndex((i) => i + 1)
+      }
     }, ADVANCE_DELAY_MS)
   }
 
   function handlePointerDown(e: React.PointerEvent) {
-    if (feedback) return
+    if (feedback || !hasPlayed) return
     draggingRef.current = true
     startXRef.current = e.clientX
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -112,6 +114,7 @@ export function SwipeCardDeck({
   const tilt = Math.max(-12, Math.min(12, dragX / 8))
   const leanYes = dragX > 24
   const leanNo = dragX < -24
+  const locked = !hasPlayed && !feedback
 
   return (
     <div className="space-y-4">
@@ -126,7 +129,9 @@ export function SwipeCardDeck({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         style={{ transform: `translateX(${dragX}px) rotate(${tilt}deg)` }}
-        className={`select-none touch-none rounded-2xl border-2 px-6 text-center ${sheetLook ? 'py-12' : 'py-10'} transition-colors cursor-grab active:cursor-grabbing ${
+        className={`select-none touch-none rounded-2xl border-2 px-6 text-center ${sheetLook ? 'py-12' : 'py-10'} transition-colors ${
+          hasPlayed ? 'cursor-grab active:cursor-grabbing' : ''
+        } ${
           feedback === 'correct'
             ? 'border-emerald-400 bg-emerald-50'
             : feedback === 'incorrect'
@@ -143,11 +148,11 @@ export function SwipeCardDeck({
         <button
           onClick={playWord}
           onPointerDown={(e) => e.stopPropagation()}
-          className={
+          className={`${
             sheetLook
               ? 'relative mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-secondary'
               : 'relative mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 text-rose-600 hover:bg-rose-200'
-          }
+          } ${locked ? PLAY_FIRST_PULSE : ''}`}
           aria-label="Lejátszás"
         >
           <Volume2 className="h-7 w-7" />
@@ -166,17 +171,19 @@ export function SwipeCardDeck({
         )}
       </div>
 
+      <PlayFirstHint show={locked} />
+
       <div className="grid grid-cols-2 gap-3">
         <button
           onClick={() => decide(false)}
-          disabled={feedback !== null}
+          disabled={feedback !== null || !hasPlayed}
           className={`${sheetLook ? 'rounded-full border' : 'rounded-lg border-2'} border-red-200 text-red-700 text-sm font-medium py-2.5 hover:bg-red-50 disabled:opacity-40`}
         >
           ✗ Nem ez a hang
         </button>
         <button
           onClick={() => decide(true)}
-          disabled={feedback !== null}
+          disabled={feedback !== null || !hasPlayed}
           className={`${sheetLook ? 'rounded-full border' : 'rounded-lg border-2'} border-emerald-200 text-emerald-700 text-sm font-medium py-2.5 hover:bg-emerald-50 disabled:opacity-40`}
         >
           ✓ Ez a hang

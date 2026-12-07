@@ -1135,6 +1135,7 @@ const messages = {
 
   // Student vocabulary practice (Vocabulary Builder Phase 3)
   vcDueBadge: { hu: '{n} esedékes', en: '{n} due', de: '{n} fällig' },
+  vcTabSrsDue: { hu: '{n} szó ismétlésre vár', en: '{n} words to review', de: '{n} Wörter zum Wiederholen' },
   vcStart: { hu: 'Gyakorlás indítása', en: 'Start practice', de: 'Übung starten' },
   vcStarting: { hu: 'Betöltés…', en: 'Loading…', de: 'Wird geladen…' },
   vcNothingDue: {
@@ -1231,11 +1232,14 @@ const messages = {
   fcLearning: { hu: 'Még tanulom', en: 'Still learning', de: 'Lerne ich noch' },
   fcPrev: { hu: 'Előző kártya', en: 'Previous card', de: 'Vorherige Karte' },
   fcNext: { hu: 'Következő kártya', en: 'Next card', de: 'Nächste Karte' },
+  fcJumpBack: { hu: '10 kártyával vissza (Shift+←)', en: 'Back 10 cards (Shift+←)', de: '10 Karten zurück (Shift+←)' },
+  fcJumpForward: { hu: '10 kártyával előre (Shift+→)', en: 'Forward 10 cards (Shift+→)', de: '10 Karten vor (Shift+→)' },
   fcKeysHint: {
-    hu: 'Szóköz: megfordítás · ← →: lapozás · 1: még tanulom · 2: tudom',
-    en: 'Space: flip · ← →: move · 1: still learning · 2: I know it',
-    de: 'Leertaste: umdrehen · ← →: blättern · 1: lerne ich noch · 2: kann ich',
+    hu: 'Szóköz: megfordítás · ← →: lapozás · Shift+← →: 10 kártya · 1: még tanulom · 2: tudom',
+    en: 'Space: flip · ← →: move · Shift+← →: 10 cards · 1: still learning · 2: I know it',
+    de: 'Leertaste: umdrehen · ← →: blättern · Shift+← →: 10 Karten · 1: lerne ich noch · 2: kann ich',
   },
+  prPlayFirst: { hu: 'Előbb hallgasd meg a szót', en: 'Play the word first', de: 'Hör dir zuerst das Wort an' },
   fcSwipeHint: {
     hu: 'Húzd oldalra a kártyát a lapozáshoz',
     en: 'Swipe the card sideways to move on',

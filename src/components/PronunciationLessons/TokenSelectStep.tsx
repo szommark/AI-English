@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react'
 import type { Step } from '../../data/pronunciationLessons'
+import { PlayFirstHint } from '../PronunciationSession/PlayFirst'
 import { ContinueButton, Explanation, ReplayButton, type StepProps } from './shared'
 
 type TokenSelect = Extract<Step, { type: 'token-select' }>
@@ -18,9 +19,12 @@ export default function TokenSelectStep({ step, speak, onDone }: StepProps<Token
   const [picked, setPicked] = useState<Set<number>>(new Set())
   const [checked, setChecked] = useState(false)
   const right = new Set(step.correct)
+  // Nothing can be picked before the audio has played once.
+  const [played, setPlayed] = useState(false)
+  const locked = !played && !checked
 
   function toggle(i: number) {
-    if (checked) return
+    if (checked || locked) return
     setPicked((prev) => {
       const next = new Set(prev)
       if (next.has(i)) next.delete(i)
@@ -42,7 +46,13 @@ export default function TokenSelectStep({ step, speak, onDone }: StepProps<Token
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-sm text-slate-600">{step.promptHu}</p>
-        <ReplayButton onClick={() => speak(step.audio)} />
+        <ReplayButton
+          pulse={locked}
+          onClick={() => {
+            speak(step.audio)
+            setPlayed(true)
+          }}
+        />
       </div>
 
       {step.mode === 'words' ? (
@@ -51,7 +61,7 @@ export default function TokenSelectStep({ step, speak, onDone }: StepProps<Token
             <button
               key={i}
               onClick={() => toggle(i)}
-              disabled={checked}
+              disabled={checked || locked}
               aria-pressed={picked.has(i)}
               className={`rounded-lg border-2 px-3 py-2 text-base font-medium transition ${stateClasses(i, 'border-slate-200 bg-white text-slate-700 hover:bg-rose-50')} disabled:cursor-default`}
             >
@@ -67,7 +77,7 @@ export default function TokenSelectStep({ step, speak, onDone }: StepProps<Token
               {i < step.tokens.length - 1 && (
                 <button
                   onClick={() => toggle(i)}
-                  disabled={checked}
+                  disabled={checked || locked}
                   aria-pressed={picked.has(i)}
                   aria-label={`${token} és ${step.tokens[i + 1]} közötti határ`}
                   className={`mx-1 h-8 w-8 rounded-full border-2 text-sm transition ${stateClasses(i, 'border-dashed border-slate-300 text-slate-300 hover:border-rose-300 hover:text-rose-500')} disabled:cursor-default`}
@@ -79,6 +89,8 @@ export default function TokenSelectStep({ step, speak, onDone }: StepProps<Token
           ))}
         </div>
       )}
+
+      <PlayFirstHint show={locked} />
 
       {!checked ? (
         <button

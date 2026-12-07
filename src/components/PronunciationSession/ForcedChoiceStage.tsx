@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { SpeakerIcon } from '../icons/AudioIcons'
 import { sheet, useSheetLook } from './DrillCard'
+import { PLAY_FIRST_PULSE, PlayFirstHint } from './PlayFirst'
 
 export default function ForcedChoiceStage({
   words,
@@ -17,6 +19,16 @@ export default function ForcedChoiceStage({
   onAnswer: (choiceIndex: 0 | 1) => void
 }) {
   const sheetLook = useSheetLook()
+  // The round whose word has played: the answers stay locked until this round's has.
+  const [playedRound, setPlayedRound] = useState<number | null>(null)
+  const played = playedRound === roundNumber
+  const locked = !played && feedback === null
+
+  function play() {
+    onReplay()
+    setPlayedRound(roundNumber)
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
@@ -24,12 +36,12 @@ export default function ForcedChoiceStage({
           Melyik szót hallottad? ({roundNumber}/{totalRounds})
         </p>
         <button
-          onClick={onReplay}
-          className={
+          onClick={play}
+          className={`${
             sheetLook
               ? sheet.replayButton
               : 'flex items-center gap-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-medium px-3 py-1.5 hover:bg-rose-50'
-          }
+          } ${locked ? PLAY_FIRST_PULSE : ''}`}
         >
           <SpeakerIcon className="h-3.5 w-3.5" />
           Lejátszás
@@ -44,8 +56,8 @@ export default function ForcedChoiceStage({
             <button
               key={word}
               lang="en"
-              onClick={() => onAnswer(index)}
-              disabled={feedback !== null}
+              onClick={() => played && onAnswer(index)}
+              disabled={feedback !== null || !played}
               className={`transition ${
                 sheetLook ? `rounded-2xl border-2 px-4 py-8 ${sheet.word}` : 'rounded-xl border-2 px-4 py-6 text-lg font-medium'
               } ${
@@ -56,13 +68,14 @@ export default function ForcedChoiceStage({
                     : sheetLook
                       ? 'border-rose-200 bg-card text-foreground hover:bg-rose-50'
                       : 'border-rose-200 bg-white text-slate-700 hover:bg-rose-50'
-              } disabled:cursor-default`}
+              } disabled:cursor-default ${locked ? 'opacity-50' : ''}`}
             >
               {word}
             </button>
           )
         })}
       </div>
+      <PlayFirstHint show={locked} />
     </div>
   )
 }

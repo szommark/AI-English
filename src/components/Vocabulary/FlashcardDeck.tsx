@@ -89,6 +89,8 @@ const SETTINGS_KEY = 'ai-english:flashcards'
 const DEFAULT_SETTINGS: DeckSettings = { direction: 'en-hu', showDefinition: true, showExample: true }
 /** Horizontal finger travel (px) that counts as a swipe rather than a tap. */
 const SWIPE_MIN = 50
+/** Cards skipped by « » and Shift+arrows. */
+const JUMP = 10
 
 function loadSettings(): DeckSettings {
   try {
@@ -260,6 +262,11 @@ export default function FlashcardDeck({
   }
   const next = () => goTo(Math.min(index + 1, round.length))
   const prev = () => index > 0 && goTo(index - 1)
+  // « »: ten cards, or the first/last card if that is closer. They stop at the last card (not the end screen).
+  const atStart = index === 0
+  const atLast = index >= round.length - 1
+  const jumpBack = () => !atStart && goTo(Math.max(0, index - JUMP))
+  const jumpForward = () => !done && !atLast && goTo(Math.min(round.length - 1, index + JUMP))
   const flip = () => card && setFlipped((f) => !f)
 
   function mark(knowIt: boolean) {
@@ -300,8 +307,8 @@ export default function FlashcardDeck({
   }
 
   // The keyboard handler is registered once; it always calls this render's actions.
-  const keys = useRef({ flip, next, prev, mark })
-  keys.current = { flip, next, prev, mark }
+  const keys = useRef({ flip, next, prev, mark, jumpBack, jumpForward })
+  keys.current = { flip, next, prev, mark, jumpBack, jumpForward }
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.altKey || e.ctrlKey || e.metaKey) return
@@ -309,6 +316,8 @@ export default function FlashcardDeck({
       if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return
       const k = keys.current
       if (e.key === ' ') k.flip()
+      else if (e.shiftKey && e.key === 'ArrowRight') k.jumpForward()
+      else if (e.shiftKey && e.key === 'ArrowLeft') k.jumpBack()
       else if (e.key === 'ArrowRight') k.next()
       else if (e.key === 'ArrowLeft') k.prev()
       else if (e.key === '1') k.mark(false)
@@ -573,19 +582,25 @@ export default function FlashcardDeck({
         </div>
       </div>
 
-      {/* Phones swipe instead of using the arrows, so the two sorting buttons get the whole row. */}
-      <div className="mx-auto flex max-w-xl items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={prev}
-          disabled={index === 0}
-          aria-label={t('fcPrev')}
-          title={t('fcPrev')}
-          className={`${toolButton} hidden sm:block`}
-        >
-          ←
-        </button>
-        <div className="grid flex-1 grid-cols-2 gap-2 sm:flex sm:flex-none sm:justify-center">
+      {/* Wide screens: « ‹ [sorting] › » on one row. Phones: the sorting buttons get the first
+          row and the four arrows share the second (« ‹ left, › » right). */}
+      <div className="mx-auto flex max-w-xl flex-wrap items-center justify-between gap-2 sm:flex-nowrap">
+        <div className="order-2 flex shrink-0 gap-2 sm:order-1">
+          <button
+            type="button"
+            onClick={jumpBack}
+            disabled={atStart}
+            aria-label={t('fcJumpBack')}
+            title={t('fcJumpBack')}
+            className={toolButton}
+          >
+            «
+          </button>
+          <button type="button" onClick={prev} disabled={atStart} aria-label={t('fcPrev')} title={t('fcPrev')} className={toolButton}>
+            ‹
+          </button>
+        </div>
+        <div className="order-1 grid w-full grid-cols-2 gap-2 sm:order-2 sm:flex sm:w-auto sm:justify-center">
           <button
             type="button"
             onClick={() => mark(false)}
@@ -601,9 +616,21 @@ export default function FlashcardDeck({
             ✓ {t('fcKnow')}
           </button>
         </div>
-        <button type="button" onClick={next} aria-label={t('fcNext')} title={t('fcNext')} className={`${toolButton} hidden sm:block`}>
-          →
-        </button>
+        <div className="order-3 flex shrink-0 gap-2">
+          <button type="button" onClick={next} aria-label={t('fcNext')} title={t('fcNext')} className={toolButton}>
+            ›
+          </button>
+          <button
+            type="button"
+            onClick={jumpForward}
+            disabled={atLast}
+            aria-label={t('fcJumpForward')}
+            title={t('fcJumpForward')}
+            className={toolButton}
+          >
+            »
+          </button>
+        </div>
       </div>
       <p className="text-center text-xs text-muted-foreground sm:hidden">{t('fcSwipeHint')}</p>
       <p className="hidden text-center text-xs text-muted-foreground sm:block">{t('fcKeysHint')}</p>
