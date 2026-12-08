@@ -341,6 +341,22 @@ const messages = {
   crumbRehearsal: { hu: 'Gyakorlás', en: 'Rehearsal', de: 'Probe' },
   crumbTest: { hu: 'Teszt mód', en: 'Test mode', de: 'Testmodus' },
   crumbClub: { hu: 'Klub', en: 'Club', de: 'Club' },
+  clubSituations: { hu: 'Klubszituációk', en: 'Club situations', de: 'Club-Situationen' },
+  clubSituationsIntro: {
+    hu: 'a klubalkalmakra írt beszélgetések, legújabb elöl',
+    en: 'conversations written for our club sessions, newest first',
+    de: 'Gespräche, die für unsere Clubtreffen geschrieben wurden, die neuesten zuerst',
+  },
+  clubSituationsEmpty: {
+    hu: 'Még nincs klubszituáció. Az első klubalkalom után itt lesznek.',
+    en: 'No club situations yet. They appear here after a club session is published.',
+    de: 'Noch keine Club-Situationen. Sie erscheinen hier, sobald ein Clubtreffen veröffentlicht ist.',
+  },
+  clubSituationsFailed: {
+    hu: 'A klubszituációkat most nem sikerült betölteni.',
+    en: 'The club situations couldn’t be loaded right now.',
+    de: 'Die Club-Situationen konnten gerade nicht geladen werden.',
+  },
   pronScoringOff: {
     hu: 'A pontozás most nem érhető el: hallgasd meg, és mondd utána pontszám nélkül.',
     en: 'Scoring isn’t available right now: listen and repeat without a score.',

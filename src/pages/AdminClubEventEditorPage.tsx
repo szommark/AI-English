@@ -557,7 +557,7 @@ export default function AdminClubEventEditorPage() {
               <FileText className="h-4 w-4" />
               {DOCUMENT_TITLES[kind]}
               <span className="text-xs text-slate-400">
-                {kind === 'host' ? 'several pages' : kind === 'programme' ? (c.song.activityId ? '2 pages, with lyrics' : '1 page') : `${cardPageCount(c.topic.situations.length)} pages`}
+                {kind === 'host' ? 'several pages' : kind === 'programme' ? (c.song.activityId ? '2 pages, with lyrics' : '1 page') : `${cardPageCount(c.topic.situations.length)} ${cardPageCount(c.topic.situations.length) === 1 ? 'page' : 'pages'}`}
               </span>
             </button>
           ))}

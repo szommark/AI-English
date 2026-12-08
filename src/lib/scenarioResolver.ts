@@ -58,6 +58,29 @@ export function loadScenario(id: string): Promise<Scenario | null> {
   return request
 }
 
+/**
+ * Every published club conversation, newest first (the hub's "Club situations" category).
+ * RLS lets signed-in users read only published ones; they also fill the cache.
+ */
+export async function listClubScenarios(): Promise<Scenario[]> {
+  const { data, error } = await supabase
+    .from('club_conversations')
+    .select(CLUB_CONVERSATION_COLUMNS)
+    .not('published_at', 'is', null)
+    .order('published_at', { ascending: false })
+    .limit(200)
+  if (error) throw error
+  const list = ((data ?? []) as ClubConversationRecord[]).flatMap((row) => {
+    const scenario = clubConversationScenario(row, {
+      photoUrl: row.photo_path ? supabase.storage.from(IMAGE_BUCKET).getPublicUrl(row.photo_path).data.publicUrl : undefined,
+    })
+    if (scenario) cache.set(row.id, scenario)
+    return scenario ? [scenario] : []
+  })
+  bump()
+  return list
+}
+
 /** Loads several (e.g. the club conversations in a history list); errors are ignored. */
 export function preloadScenarios(ids: (string | null | undefined)[]): void {
   for (const id of new Set(ids)) {

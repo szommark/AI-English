@@ -68,7 +68,6 @@ function ScenarioPicker({ taken, onPick }: { taken: Set<string>; onPick: (id: st
               {g.items.map((i) => (
                 <option key={i.id} value={i.id}>
                   {i.title}
-                  {i.problem ? ' — too long for a card' : ''}
                 </option>
               ))}
             </optgroup>
@@ -119,6 +118,8 @@ function NewConversationForm({ onCreate }: { onCreate: (voice: VoiceGender) => v
   )
 }
 
+const PHRASE_SLOTS = Array.from({ length: CLUB_LIMITS.cardPhrases }, (_, i) => i)
+
 /** One side's card. A Conversational English situation's card has no name and no goal. */
 function RoleEditor({ role, value, onChange, disabled, existing = false }: { role: 'A' | 'B'; value: RoleSide; onChange: (v: RoleSide) => void; disabled: boolean; existing?: boolean }) {
   const set = (patch: Partial<RoleSide>) => onChange({ ...value, ...patch })
@@ -149,11 +150,11 @@ function RoleEditor({ role, value, onChange, disabled, existing = false }: { rol
         </Field>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
-        {[0, 1].map((i) => (
+        {PHRASE_SLOTS.map((i) => (
           <Field key={i} label={`Useful phrase ${i + 1}`}>
             <TextInput
               value={value.phrases[i] ?? ''}
-              onChange={(p) => set({ phrases: [0, 1].map((j) => (j === i ? p : (value.phrases[j] ?? ''))) })}
+              onChange={(p) => set({ phrases: PHRASE_SLOTS.map((j) => (j === i ? p : (value.phrases[j] ?? ''))) })}
               max={CLUB_LIMITS.cardPhrase}
               disabled={disabled}
             />
@@ -203,7 +204,7 @@ function DialogueEditor({ lines, onChange }: { lines: DialogueLine[]; onChange: 
         <Plus className="h-4 w-4" /> Add a line
       </button>
       <p className="text-[11px] text-slate-400">
-        {lines.length} of {CLUB_LIMITS.linesMin}–{CLUB_LIMITS.linesMax} lines, at most {CLUB_LIMITS.lineChars} characters each, so the card fits its third of the page.
+        {lines.length} of {CLUB_LIMITS.linesMin}–{CLUB_LIMITS.linesMax} lines, at most {CLUB_LIMITS.lineChars} characters each.
       </p>
     </div>
   )

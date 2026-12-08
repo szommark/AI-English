@@ -68,7 +68,10 @@ export const CLUB_LIMITS = {
   existingSituation: 240,
   goal: 100,
   cardPhrase: 60,
-  cardPhrases: 2,
+  /** Useful phrases per role card (the cards carry no dialogue, so the phrases carry the talk). */
+  cardPhrases: 4,
+  /** Fewer than this stops publishing (events made when cards had 2 phrases stay publishable). */
+  cardPhrasesMin: 2,
   linesMin: 4,
   linesMax: 8,
   lineChars: 110,
@@ -323,7 +326,7 @@ export function defaultMinutes(participants: number): Record<TimedId, number> {
   }
 }
 
-const emptyRole = (): RoleSide => ({ name: '', persona: '', situation: '', goal: '', phrases: ['', ''] })
+const emptyRole = (): RoleSide => ({ name: '', persona: '', situation: '', goal: '', phrases: Array.from({ length: CLUB_LIMITS.cardPhrases }, () => '') })
 
 export function newEventContent(participants: number): ClubEventContent {
   return {
@@ -451,15 +454,10 @@ export function existingDialogue(scenarioId: string): DialogueLine[] {
   return scenario.rehearsalScript.map((l) => ({ role: l.speaker === 'You' ? 'A' : 'B', text: l.line }))
 }
 
-/** Why an existing script can't go on a card ('' when it fits). */
+/** Why an existing conversation can't be used ('' when it can): only when it no longer exists. */
 export function existingScriptProblem(scenarioId: string): string {
-  const scenario = getScenario(scenarioId)
-  if (!scenario) return 'This conversation no longer exists on the platform.'
-  const lines = scenario.rehearsalScript
-  if (lines.length > CLUB_LIMITS.linesMax) return `Its script has ${lines.length} lines; a card fits ${CLUB_LIMITS.linesMax}.`
-  const longest = Math.max(0, ...lines.map((l) => l.line.length))
-  if (longest > CLUB_LIMITS.lineChars) return `Its longest line has ${longest} characters; a card fits ${CLUB_LIMITS.lineChars}.`
-  return ''
+  // The cards carry useful phrases, not the dialogue, so any script length is fine now.
+  return getScenario(scenarioId) ? '' : 'This conversation no longer exists on the platform.'
 }
 
 /** A new situation entry for an existing scenario: its printed role cards when it has them. */
@@ -487,8 +485,8 @@ export function existingSituation(scenarioId: string): ExistingSituation | null 
     kind: 'existing',
     scenarioId,
     title: clip(scenario.title, CLUB_LIMITS.title),
-    a: sanitizeExistingRole({ situation: scenario.description, phrases: fitting(scenario.rehearsalPhrases.map((p) => p.en)).slice(0, 2) }),
-    b: sanitizeExistingRole({ persona: personaFromRole(scenario.aiRole), phrases: bPhrases.slice(0, 2) }),
+    a: sanitizeExistingRole({ situation: scenario.description, phrases: fitting(scenario.rehearsalPhrases.map((p) => p.en)).slice(0, CLUB_LIMITS.cardPhrases) }),
+    b: sanitizeExistingRole({ persona: personaFromRole(scenario.aiRole), phrases: bPhrases.slice(0, CLUB_LIMITS.cardPhrases) }),
   }
 }
 
@@ -855,7 +853,7 @@ function roleProblems(role: RoleSide, label: string, existing = false): string[]
   const missing = fields.filter((k) => !role[k].trim())
   if (missing.length) out.push(`${label}: add the ${missing.join(', ')}.`)
   const phrases = role.phrases.filter((p) => p.trim()).length
-  if (phrases < CLUB_LIMITS.cardPhrases) out.push(`${label}: add ${CLUB_LIMITS.cardPhrases} useful phrases.`)
+  if (phrases < CLUB_LIMITS.cardPhrasesMin) out.push(`${label}: add at least ${CLUB_LIMITS.cardPhrasesMin} useful phrases (up to ${CLUB_LIMITS.cardPhrases}).`)
   return out
 }
 

@@ -7,7 +7,8 @@ import { localizeScenario, useLanguage } from '../lib/i18n'
 export default function ScenarioCard({ scenario }: { scenario: Scenario }) {
   const { lang, t } = useLanguage()
   const title = localizeScenario(lang, scenario)
-  const photo = scenarioPhotos[scenario.id]
+  // Club conversations bring their own picture (or none).
+  const photo = scenarioPhotos[scenario.id] ?? scenario.photoUrl
 
   return (
     <div className="group rounded-2xl border border-border bg-card overflow-hidden transition-all duration-300 hover:shadow-[var(--shadow-card)] hover:-translate-y-1">

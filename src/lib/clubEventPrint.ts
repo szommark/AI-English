@@ -33,9 +33,9 @@ import {
 /**
  * The club event's three printable documents (A4, browser print): the host script (several
  * pages), the participant programme (one Art Deco page, plus the song's lyrics on a second page
- * when a song is chosen and its lyrics load) and the situation cards (double-sided,
- * three situations per sheet: page A = Role A of situations 1–3, page B = Role B of the same
- * three in the same order). Every text is escaped. Fixed boxes carry data-fit for the overflow
+ * when a song is chosen and its lyrics load) and the situation cards (one-sided, three
+ * situations per A4 page, each a row of two small cards: Role A beside Role B, with useful
+ * phrases and no dialogue, cut apart along dashed lines). Every text is escaped. Fixed boxes carry data-fit for the overflow
  * check (src/lib/printFrame.ts). QR codes need a published event (the editor enforces it); a
  * preview of a draft shows a placeholder instead.
  */
@@ -48,7 +48,7 @@ export const DOCUMENT_TITLES: Record<ClubDocument, string> = {
   cards: 'Situation cards',
 }
 
-export const CARDS_PRINT_NOTE = 'Print double-sided, flip on long edge. Two copies per pair, one per participant.'
+export const CARDS_PRINT_NOTE = 'Print one-sided. Cut along the dashed lines: each partner gets one card.'
 
 export interface PrintContext {
   /** False: QR codes are placeholders (preview of an unpublished or unsaved event). */
@@ -171,7 +171,7 @@ const HOST_DOES: Record<string, string[]> = {
   ],
   topic: [
     'About 3 minutes of topic work: go through the words and phrases, then run the task.',
-    'About 9 minutes of situations: hand out the cards (one partner side A, the other side B). Pairs read the dialogue, then act it out more freely with the cards.',
+    'About 9 minutes of situations: cut each row of cards in two and hand one partner Role A, the other Role B. Pairs act out the situation with the useful phrases on their cards (the full dialogue is below, for you).',
   ],
   conversation: ['One-to-one or in groups of three. Move from the easy, personal questions to the opinion questions.'],
   panel: ['Choose 3–4 panellists and read out the framing statement. Then open it up to questions from the audience.'],
@@ -548,9 +548,9 @@ export function programmePageCount(ctx: Pick<PrintContext, 'song'>): number {
 }
 
 // ---------------------------------------------------------------------------------------------
-// 3. Situation cards (double-sided, three per sheet)
+// 3. Situation cards (one-sided: three situations per A4, Role A and Role B cards side by side)
 
-/** Role A in the club green, Role B in a deep burgundy, on cream; "ROLE A/B" and "SIDE A/B" labels keep them apart in black and white. */
+/** Role A in the club green, Role B in a deep burgundy, on cream; "ROLE A/B" labels keep them apart in black and white. */
 const CARD_THEME: Record<CardRole, { ink: string; soft: string }> = {
   A: { ink: '#0f2a24', soft: '#f6f1e1' },
   B: { ink: '#6e1f2b', soft: '#f8ede8' },
@@ -558,85 +558,82 @@ const CARD_THEME: Record<CardRole, { ink: string; soft: string }> = {
 
 const CARDS_CSS = `${BASE_CSS}
   @page { size: A4 portrait; margin: 7mm; }
-  .sheet { width: 196mm; height: 282mm; display: grid; grid-template-rows: repeat(3, 1fr); gap: 2mm; break-after: page; overflow: hidden; }
+  .sheet { width: 196mm; height: 282mm; display: grid; grid-template-rows: repeat(3, 1fr); row-gap: 5mm; break-after: page; overflow: hidden; }
   .sheet:last-child { break-after: auto; }
   @media screen { .sheet { width: 210mm; height: 296mm; padding: 7mm; } }
+  /* One situation: Role A and Role B side by side, a dashed cut line between them and between rows. */
+  .pair { position: relative; display: grid; grid-template-columns: 1fr 1fr; column-gap: 5mm; min-height: 0; }
+  .pair::before { content: ''; position: absolute; left: 50%; top: -2.5mm; bottom: -2.5mm; border-left: 0.25mm dashed #b9b2a0; }
+  .pair:not(:first-child)::after { content: ''; position: absolute; left: -3mm; right: -3mm; top: -2.5mm; border-top: 0.25mm dashed #b9b2a0; }
+  .pair.blank::before, .pair.blank::after { display: none; }
   /* Art Deco card: gold double frame with stepped corners, as on the programme. */
-  .row { position: relative; border: 0.7mm solid ${GOLD}; padding: 0.8mm; min-height: 0; overflow: hidden; background: #fff; }
-  .row.blank { border: 0.3mm dashed #e3d39a; padding: 0; }
-  .rowin { position: relative; height: 100%; border: 0.25mm solid ${GOLD}; display: grid; grid-template-columns: 36% 64%; overflow: hidden; }
-  .row .corner { position: absolute; width: 4.2mm; height: 4.2mm; z-index: 2; }
-  .row .c0 { left: 0.5mm; top: 0.5mm; } .row .c1 { right: 0.5mm; top: 0.5mm; } .row .c2 { right: 0.5mm; bottom: 0.5mm; } .row .c3 { left: 0.5mm; bottom: 0.5mm; }
-  .role { background: var(--soft); border-right: 0.25mm solid ${GOLD}; padding: 0 3mm 2.2mm; display: flex; flex-direction: column; min-height: 0; overflow: hidden; font-size: 8pt; line-height: 1.25; }
-  .role p { margin: 0; }
-  .rolehead { display: flex; align-items: center; gap: 1.8mm; margin: 0 -3mm 1.4mm; padding: 1.2mm 3mm 1.1mm; background: var(--ink); border-bottom: 0.6mm double ${GOLD}; }
-  .rolehead .fan { width: 8mm; height: 4mm; flex: none; }
-  .rolename { font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 9.5pt; font-weight: 700; letter-spacing: 0.3em; color: #e9d28a; line-height: 1; white-space: nowrap; flex: none; }
-  .rolehead .name { margin-left: auto; min-width: 0; font-family: 'EB Garamond', Georgia, serif; font-size: 9.5pt; font-weight: 600; color: #f6ecd2; line-height: 1; text-align: right; }
-  .persona { font-family: 'EB Garamond', Georgia, serif; font-weight: 600; font-size: 10.5pt; line-height: 1.1; margin: 0 0 0.6mm !important; color: var(--ink); }
-  .label { display: flex; align-items: center; gap: 1.2mm; margin: 0.8mm 0 0.1mm !important; font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 6.6pt; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #8a6d14; }
-  .label::before { content: ''; flex: none; width: 1.3mm; height: 1.3mm; background: ${GOLD}; transform: rotate(45deg); }
-  .phrase { font-style: italic; }
-  .qr { margin-top: auto; display: flex; align-items: center; gap: 2mm; padding-top: 1mm; }
-  .qrbox { flex: none; border: 0.3mm solid ${GOLD}; padding: 0.7mm; background: #fff; }
-  .qr svg, .qr .qr-placeholder { width: 13.5mm; height: 13.5mm; flex: none; }
-  .qr p { font-size: 6.2pt; line-height: 1.25; color: #4b5563; }
-  .dialogue-col { padding: 2.2mm 3.5mm 2mm; min-height: 0; overflow: hidden; }
-  .dialogue-col h2 { font-family: 'EB Garamond', Georgia, serif; font-size: 12pt; font-weight: 600; line-height: 1.1; color: #0f2a24; display: flex; align-items: center; gap: 2.2mm; margin: 0; }
-  .num { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 4.6mm; height: 4.6mm; margin: 0 0.6mm; border: 0.35mm solid var(--ink); background: var(--soft); transform: rotate(45deg); }
-  .num b { transform: rotate(-45deg); font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 7pt; color: var(--ink); }
-  .side { margin-left: auto; font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 7pt; font-weight: 700; letter-spacing: 0.22em; color: var(--ink); text-transform: uppercase; white-space: nowrap; border: 0.3mm solid var(--ink); padding: 0.6mm 1.4mm 0.4mm; }
-  .rule { display: flex; align-items: center; gap: 1.6mm; margin: 1.2mm 0 1.5mm; }
-  .rule span { flex: 1; height: 0.25mm; background: ${GOLD}; }
-  .rule i { width: 1.4mm; height: 1.4mm; background: ${GOLD}; transform: rotate(45deg); }
-  ol.dialogue { list-style: none; padding: 0; margin: 0; }
-  ol.dialogue li { display: flex; gap: 1.8mm; margin-bottom: 0.9mm; font-size: 8.5pt; line-height: 1.3; color: #4b5563; }
-  ol.dialogue li.own { color: #111827; font-weight: 700; }
-  .badge { flex: none; display: inline-flex; width: 4.2mm; height: 4.2mm; align-items: center; justify-content: center; border-radius: 50%; color: #f6ecd2; font-size: 6.3pt; font-weight: 700; margin-top: 0.2mm; box-shadow: 0 0 0 0.25mm ${GOLD}; }
-  .badge-A { background: ${CARD_THEME.A.ink}; }
-  .badge-B { background: ${CARD_THEME.B.ink}; }
+  .card { position: relative; border: 0.6mm solid ${GOLD}; padding: 0.7mm; min-height: 0; overflow: hidden; background: #fff; }
+  .cardin { position: relative; height: 100%; border: 0.25mm solid ${GOLD}; background: var(--soft); display: flex; flex-direction: column; overflow: hidden; }
+  .card .corner { position: absolute; width: 4mm; height: 4mm; z-index: 2; }
+  .card .c0 { left: 0.4mm; top: 0.4mm; } .card .c1 { right: 0.4mm; top: 0.4mm; } .card .c2 { right: 0.4mm; bottom: 0.4mm; } .card .c3 { left: 0.4mm; bottom: 0.4mm; }
+  .rolehead { display: flex; align-items: center; gap: 1.6mm; padding: 1.1mm 3mm 1mm; background: var(--ink); border-bottom: 0.6mm double ${GOLD}; }
+  .rolehead .fan { width: 7.5mm; height: 3.75mm; flex: none; }
+  .rolename { margin: 0; font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 9pt; font-weight: 700; letter-spacing: 0.28em; color: #e9d28a; line-height: 1; white-space: nowrap; flex: none; }
+  .rolehead .name { margin: 0 0 0 auto; min-width: 0; font-family: 'EB Garamond', Georgia, serif; font-size: 9.5pt; font-weight: 600; color: #f6ecd2; line-height: 1; text-align: right; }
+  .body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 1.6mm 3mm 2mm; font-size: 8pt; line-height: 1.25; overflow: hidden; }
+  .body p { margin: 0; }
+  .sit { display: flex; align-items: baseline; gap: 1.6mm; font-family: 'EB Garamond', Georgia, serif; font-size: 10.5pt; font-weight: 600; line-height: 1.1; color: #0f2a24; margin-bottom: 0.8mm !important; }
+  .num { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 3.8mm; height: 3.8mm; margin: 0 0.5mm; border: 0.3mm solid var(--ink); background: #fff; transform: rotate(45deg) translateY(-0.3mm); }
+  .num b { transform: rotate(-45deg); font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 6pt; color: var(--ink); }
+  .persona { font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 7.4pt; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); margin-bottom: 0.6mm !important; }
+  .label { display: flex; align-items: center; gap: 1.2mm; margin: 1mm 0 0.2mm !important; font-family: 'Josefin Sans', Inter, Arial, sans-serif; font-size: 6.4pt; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #8a6d14; }
+  .label::before { content: ''; flex: none; width: 1.2mm; height: 1.2mm; background: ${GOLD}; transform: rotate(45deg); }
+  ul.phrases { list-style: none; margin: 0; padding: 0; }
+  ul.phrases li { position: relative; padding-left: 3mm; margin-bottom: 0.5mm; font-style: italic; }
+  ul.phrases li::before { content: ''; position: absolute; left: 0.6mm; top: 1.3mm; width: 1.1mm; height: 1.1mm; border: 0.25mm solid var(--ink); transform: rotate(45deg); }
+  /* Title and persona beside the QR code (top right), so the text below runs the full width. */
+  .top { display: flex; align-items: flex-start; gap: 2mm; margin-bottom: 0.6mm; }
+  .toptext { flex: 1; min-width: 0; }
+  .qr { flex: none; display: flex; flex-direction: column; align-items: center; gap: 0.4mm; }
+  .qrbox { border: 0.3mm solid ${GOLD}; padding: 0.5mm; background: #fff; }
+  .qr svg, .qr .qr-placeholder { display: block; width: 12.5mm; height: 12.5mm; }
+  .qr p { margin: 0; font-size: 5.6pt; line-height: 1.15; color: #4b5563; text-align: center; }
 `
 
-
-function cardRow(s: Situation | null, n: number, role: CardRole, ctx: PrintContext): string {
+function roleCard(s: Situation, n: number, role: CardRole, ctx: PrintContext): string {
   const { ink, soft } = CARD_THEME[role]
-  if (!s) return `<section class="row blank"></section>`
   const side = role === 'A' ? s.a : s.b
   const qr = ctx.live ? (ctx.conversationQr[situationKey(s)] ?? PLACEHOLDER_QR) : PLACEHOLDER_QR
-  const label = `Situation ${n} · Role ${role}`
-  return `<section class="row" style="--ink:${ink};--soft:${soft}">${DECO_CORNERS}<div class="rowin">
-    <div class="role" data-fit="${esc(label)} card">
-      <div class="rolehead">${DECO_FAN}<p class="rolename">ROLE ${role}</p>${side.name ? `<p class="name">${esc(side.name)}</p>` : ''}</div>
-      <p class="persona">${esc(side.persona)}</p>
+  const phrases = side.phrases.filter((p) => p.trim())
+  return `<div class="card" style="--ink:${ink};--soft:${soft}">${DECO_CORNERS}<div class="cardin">
+    <div class="rolehead">${DECO_FAN}<p class="rolename">ROLE ${role}</p>${side.name ? `<p class="name">${esc(side.name)}</p>` : ''}</div>
+    <div class="body" data-fit="${esc(`Situation ${n} · Role ${role} card`)}">
+      <div class="top"><div class="toptext">
+        <p class="sit"><span class="num"><b>${n}</b></span><span>${esc(s.title)}</span></p>
+        ${side.persona ? `<p class="persona">${esc(side.persona)}</p>` : ''}
+      </div><div class="qr"><div class="qrbox">${qr}</div><p>Practise online<br />as Role A</p></div></div>
       <p>${esc(side.situation)}</p>
       ${side.goal ? `<p class="label">Your goal</p><p>${esc(side.goal)}</p>` : ''}
-      <p class="label">Useful phrases</p>${side.phrases.filter(Boolean).map((p) => `<p class="phrase">“${esc(p)}”</p>`).join('')}
-      <div class="qr"><div class="qrbox">${qr}</div><p>Scan to practise this conversation online. In the app you speak as Role A.</p></div>
+      ${phrases.length ? `<p class="label">Useful phrases</p><ul class="phrases">${phrases.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
     </div>
-    <div class="dialogue-col" data-fit="${esc(label)} dialogue">
-      <h2><span class="num"><b>${n}</b></span><span>${esc(s.title)}</span><span class="side">Side ${role}</span></h2>
-      <div class="rule" aria-hidden="true"><span></span><i></i><span></span></div>
-      ${dialogueHtml(situationLines(s), role)}
-    </div>
-  </div></section>`
+  </div></div>`
 }
 
-/** Sheets of three: page A (Role A of 1–3), page B (Role B of the same, same order); blank rows keep the order. */
+/** One situation: its Role A card beside its Role B card; an empty row keeps the page layout. */
+function cardPair(s: Situation | null, n: number, ctx: PrintContext): string {
+  if (!s) return '<section class="pair blank"></section>'
+  return `<section class="pair">${roleCard(s, n, 'A', ctx)}${roleCard(s, n, 'B', ctx)}</section>`
+}
+
+/** Three situations per one-sided A4 page, each a row of two cards (Role A, Role B), cut apart along dashed lines. */
 export function situationCardsHtml(event: ClubEvent, ctx: PrintContext): string {
   const all = event.content.topic.situations
   const sheets: string[] = []
   for (let start = 0; start < Math.max(all.length, 1); start += 3) {
     const group = [0, 1, 2].map((k) => all[start + k] ?? null)
-    for (const role of ['A', 'B'] as CardRole[]) {
-      sheets.push(`<div class="sheet">${group.map((s, k) => cardRow(s, start + k + 1, role, ctx)).join('')}</div>`)
-    }
+    sheets.push(`<div class="sheet">${group.map((s, k) => cardPair(s, start + k + 1, ctx)).join('')}</div>`)
   }
   return doc(`Situation cards – ${event.eventDate} – ${event.theme}`, CARDS_CSS, sheets.join('\n'))
 }
 
-/** Pages the cards print on (two per three situations). */
+/** Pages the cards print on: one per three situations. */
 export function cardPageCount(situations: number): number {
-  return Math.max(1, Math.ceil(situations / 3)) * 2
+  return Math.max(1, Math.ceil(situations / 3))
 }
 
 export function documentHtml(kind: ClubDocument, event: ClubEvent, ctx: PrintContext, opts: DocumentOptions = {}): string {

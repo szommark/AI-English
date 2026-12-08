@@ -65,6 +65,9 @@ export function buildTrail(pathname: string, lang: Lang, t: T): Crumb[] {
 
   if (at('/conversational-english')) return finish(conv)
 
+  const clubSituations: Crumb = { label: t('clubSituations'), to: '/conversational-english/club' }
+  if (at('/conversational-english/club')) return finish([...conv, clubSituations])
+
   if ((m = at('/conversational-english/:categoryId'))) {
     const category = categories.find((c) => c.id === m!.params.categoryId)
     return finish(category ? [...conv, { label: localizeCategory(lang, category) }] : conv)
@@ -85,7 +88,7 @@ export function buildTrail(pathname: string, lang: Lang, t: T): Crumb[] {
     // A club conversation (loaded by its page; AppLayout re-renders when it arrives) sits under the club.
     const scenario = getScenarioCached(m.params.scenarioId!)
     if (!scenario) return []
-    const base = scenario.club ? [{ label: t('crumbClub'), to: '/club' }] : scenarioTrail(scenario.id)
+    const base = scenario.club ? [...conv, clubSituations] : scenarioTrail(scenario.id)
     const scenarioLabel = localizeScenario(lang, scenario)
     const rehearsal = `/scenario/${scenario.id}/rehearsal`
     switch (m.params.mode) {
