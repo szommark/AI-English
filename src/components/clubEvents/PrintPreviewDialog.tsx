@@ -47,9 +47,9 @@ export default function PrintPreviewDialog({
 
   useEffect(() => {
     let alive = true
-    // Only the programme prints the lyrics (its second page).
+    // The programme prints the song's gap-fill; the host script its answer key.
     const loadLyrics: LyricsLoader | undefined =
-      kind === 'programme'
+      kind === 'programme' || kind === 'host'
         ? async (id) => {
             const { activity } = await fetchLyricsLibraryActivity(id)
             // The whole task: its gaps and worksheet settings decide how the lyrics print.
@@ -128,8 +128,8 @@ export default function PrintPreviewDialog({
         <div className="space-y-1.5 border-b border-slate-200 px-4 py-2 text-sm">
           {printBlocker && <p className="text-amber-800">{printBlocker} The preview shows placeholder QR codes.</p>}
           {kind === 'cards' && <p className="font-medium text-slate-700">{CARDS_PRINT_NOTE}</p>}
-          {kind === 'programme' && !event.content.song.activityId && <p className="text-slate-600">No song chosen in Part 6, so there’s no lyrics page.</p>}
-          {lyricsMissing && <p className="text-amber-800">The song’s lyrics couldn’t be loaded, so the lyrics page is left out.</p>}
+          {kind === 'programme' && !event.content.song.activityId && <p className="text-slate-600">No song chosen in Part 6, so the programme has no lyrics.</p>}
+          {lyricsMissing && <p className="text-amber-800">The song’s lyrics couldn’t be loaded, so they’re left out.</p>}
           {error && <p className="text-red-600">{error}</p>}
           {checking ? (
             <p className="flex items-center gap-1.5 text-slate-500">
@@ -154,7 +154,7 @@ export default function PrintPreviewDialog({
             </p>
           )}
           {kind === 'programme' && fitStep > 0 && !checking && (
-            <p className="text-slate-600">Page 1 is full, so its two columns use {PROGRAMME_FIT_STEPS[fitStep]} pt text instead of {PROGRAMME_FIT_STEPS[0]} pt.</p>
+            <p className="text-slate-600">The page is full, so its text is set at {PROGRAMME_FIT_STEPS[fitStep]} pt instead of {PROGRAMME_FIT_STEPS[0]} pt.</p>
           )}
         </div>
         <div className="min-h-0 flex-1 overflow-hidden bg-slate-200">
