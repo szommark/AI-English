@@ -125,6 +125,80 @@ async function handleQrCreate(req: VercelRequest, res: VercelResponse, userId: s
   res.status(500).json({ error: 'Failed to create QR code' })
 }
 
+// Secret Carol of the Bells jam codes (/bells). Browsers check a code via check_jam_code().
+async function handleJam(res: VercelResponse) {
+  const { data, error } = await supabaseAdmin
+    .from('jam_codes')
+    .select('id, code, label, active, expires_at, created_at')
+    .order('created_at', { ascending: false })
+    .limit(100)
+  if (error) {
+    console.error('Failed to load jam codes', error)
+    res.status(500).json({ error: 'Failed to load codes' })
+    return
+  }
+  res.status(200).json({
+    codes: (data ?? []).map((row) => ({
+      id: row.id,
+      code: row.code,
+      label: row.label,
+      active: row.active,
+      expiresAt: row.expires_at,
+      createdAt: row.created_at,
+    })),
+  })
+}
+
+// Uppercase, no 0/O/1/I/L, so a code read off a slide is easy to type.
+const JAM_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+
+function randomJamCode(): string {
+  const bytes = randomBytes(5)
+  return 'BELLS-' + Array.from(bytes, (b) => JAM_ALPHABET[b % JAM_ALPHABET.length]).join('')
+}
+
+async function handleJamCreate(req: VercelRequest, res: VercelResponse, userId: string) {
+  const { label, days } = (req.body ?? {}) as { label?: unknown; days?: unknown }
+  const trimmed = typeof label === 'string' ? label.trim() : ''
+  if (!trimmed || trimmed.length > 80) {
+    res.status(400).json({ error: 'Label must be 1–80 characters' })
+    return
+  }
+  // 0 = never expires; otherwise 1–60 days.
+  const dayCount = typeof days === 'number' && Number.isInteger(days) ? days : 7
+  if (dayCount < 0 || dayCount > 60) {
+    res.status(400).json({ error: 'Days must be 0–60' })
+    return
+  }
+  const expiresAt = dayCount === 0 ? null : new Date(Date.now() + dayCount * 86_400_000).toISOString()
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { error } = await supabaseAdmin
+      .from('jam_codes')
+      .insert({ code: randomJamCode(), label: trimmed, expires_at: expiresAt, created_by: userId })
+    if (!error) return handleJam(res)
+    if (error.code !== '23505') {
+      console.error('Failed to create jam code', error)
+      break
+    }
+  }
+  res.status(500).json({ error: 'Failed to create code' })
+}
+
+async function handleJamUpdate(req: VercelRequest, res: VercelResponse) {
+  const { id, active } = (req.body ?? {}) as { id?: unknown; active?: unknown }
+  if (typeof id !== 'string' || typeof active !== 'boolean') {
+    res.status(400).json({ error: 'id and active are required' })
+    return
+  }
+  const { error } = await supabaseAdmin.from('jam_codes').update({ active }).eq('id', id)
+  if (error) {
+    console.error('Failed to update jam code', error)
+    res.status(500).json({ error: 'Failed to update code' })
+    return
+  }
+  return handleJam(res)
+}
+
 async function handleFeedback(res: VercelResponse, run: () => Promise<unknown>, failure: string) {
   try {
     res.status(200).json(await run())
@@ -138,7 +212,7 @@ async function handleFeedback(res: VercelResponse, run: () => Promise<unknown>, 
   }
 }
 
-const METHODS: Record<string, string> = { 'usage-manual': 'PUT', 'qr-create': 'POST', 'feedback-update': 'PATCH', 'client-error-update': 'PATCH' }
+const METHODS: Record<string, string> = { 'usage-manual': 'PUT', 'qr-create': 'POST', 'jam-create': 'POST', 'jam-update': 'PATCH', 'feedback-update': 'PATCH', 'client-error-update': 'PATCH' }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const resource = req.query.resource
@@ -164,6 +238,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (resource === 'usage-manual') return handleUsageManual(req, res, user.id)
   if (resource === 'qr') return handleQr(res)
   if (resource === 'qr-create') return handleQrCreate(req, res, user.id)
+  if (resource === 'jam') return handleJam(res)
+  if (resource === 'jam-create') return handleJamCreate(req, res, user.id)
+  if (resource === 'jam-update') return handleJamUpdate(req, res)
   if (resource === 'feedback') {
     return handleFeedback(res, async () => ({ reports: await listFeedback() }), 'Failed to load reports')
   }

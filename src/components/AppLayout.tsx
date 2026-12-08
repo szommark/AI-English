@@ -10,6 +10,7 @@ import { fetchNewFeedbackCount } from '../lib/feedbackApi'
 import AuthModal from './AuthModal'
 import BrandIntro, { shouldShowBrandIntro } from './BrandIntro'
 import Wordmark from './Wordmark'
+import BellsEntry from './Bells/BellsEntry'
 import LanguageSwitcher from './LanguageSwitcher'
 import LegalFooter from './LegalFooter'
 import { blogCopy } from '../data/blogCopy'
@@ -177,6 +178,7 @@ export default function AppLayout() {
               <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 text-sm">
                 {user ? (
                   <>
+                    <BellsEntry />
                     <LevelChip />
                     <ProgressMenu />
                     {hasTeacherAccess(role) && (
@@ -206,6 +208,7 @@ export default function AppLayout() {
                     <Link to="/blog" className={headerLinkClass(pathname.startsWith('/blog'))}>
                       {blogCopy[lang].nav}
                     </Link>
+                    <BellsEntry />
                     <button
                       onClick={() => promptValue.promptSignIn()}
                       className="bg-[var(--club-gold)] text-[var(--club-green)] text-sm font-semibold px-4 py-2 hover:bg-[var(--club-gold-light)]"

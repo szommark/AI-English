@@ -293,3 +293,26 @@
   color: var(--brand-navy);
 }
 .blog-prose .blog-wordmark > span { color: var(--brand-gold); }
+
+/* Secret Carol of the Bells jam (/bells): falling snow and the tap pad pulse. */
+.bells-flake {
+  position: absolute;
+  top: -2rem;
+  color: #fff;
+  opacity: 0.8;
+  animation: bells-fall linear infinite;
+  will-change: transform;
+}
+@keyframes bells-fall {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(var(--drift, 0px), 105vh, 0) rotate(360deg); }
+}
+@keyframes bells-pulse {
+  from { box-shadow: 0 0 0 0 rgba(233, 210, 138, 0.75); }
+  to { box-shadow: 0 0 0 22px rgba(233, 210, 138, 0); }
+}
+.bells-pulse { animation: bells-pulse 0.45s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .bells-flake { display: none; }
+  .bells-pulse { animation: none; }
+}
