@@ -144,6 +144,7 @@ export function buildTrail(pathname: string, lang: Lang, t: T): Crumb[] {
   }
 
   if (at('/mission')) return finish([{ label: t('mission') }])
+  if (at('/bells')) return finish([{ label: 'Carol of the Bells' }])
   if (at('/privacy')) return finish([{ label: t('legalPrivacy') }])
   if (at('/impressum')) return finish([{ label: t('legalImpressum') }])
   if (at('/my-progress')) return finish([{ label: t('myProgress') }])

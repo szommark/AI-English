@@ -63,6 +63,8 @@ const BlogPage = lazy(() => import('./pages/BlogPage'))
 const BlogPostPage = lazy(() => import('./pages/BlogPostPage'))
 const AdminBlogPage = lazy(() => import('./pages/AdminBlogPage'))
 const AdminBlogEditorPage = lazy(() => import('./pages/AdminBlogEditorPage'))
+// Lazy: the secret Carol of the Bells jam (Web Audio engine + score).
+const BellsJamPage = lazy(() => import('./pages/BellsJamPage'))
 // Lazy: admin-only club event editor (carries the scenario and Sound Bank data).
 const AdminClubEventsPage = lazy(() => import('./pages/AdminClubEventsPage'))
 const AdminClubEventEditorPage = lazy(() => import('./pages/AdminClubEventEditorPage'))
@@ -290,6 +292,15 @@ function AppRoutes() {
       {/* Public legal pages: linked from the footer and the sign-up form. */}
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/impressum" element={<ImpressumPage />} />
+      {/* Secret Carol of the Bells jam: opened with an admin-made code from the bell on the top bar. */}
+      <Route
+        path="/bells"
+        element={
+          <Suspense fallback={<div className="flex items-center justify-center py-24 text-slate-400">Loading...</div>}>
+            <BellsJamPage />
+          </Suspense>
+        }
+      />
       {/* Public blog: posts read on avln.hu, plus cards that open older posts on tobbmintangol.hu. */}
       <Route
         path="/blog"

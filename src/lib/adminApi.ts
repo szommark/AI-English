@@ -184,3 +184,47 @@ export async function createAdminQr(label: string): Promise<AdminQrData> {
   if (!res.ok) throw new Error('Failed to create QR code')
   return res.json()
 }
+
+/** Secret Carol of the Bells jam codes (/bells), made on the admin overview. */
+export interface AdminJamCode {
+  id: string
+  code: string
+  label: string
+  active: boolean
+  expiresAt: string | null
+  createdAt: string
+}
+
+export interface AdminJamData {
+  codes: AdminJamCode[]
+}
+
+export async function fetchAdminJam(): Promise<AdminJamData> {
+  const headers = await authHeader()
+  const res = await fetch('/api/admin/overview?resource=jam', { headers })
+  if (!res.ok) throw new Error('Failed to load jam codes')
+  return res.json()
+}
+
+/** days: 0 = never expires. */
+export async function createAdminJam(label: string, days: number): Promise<AdminJamData> {
+  const headers = await authHeader()
+  const res = await fetch('/api/admin/overview?resource=jam-create', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify({ label, days }),
+  })
+  if (!res.ok) throw new Error('Failed to create jam code')
+  return res.json()
+}
+
+export async function setAdminJamActive(id: string, active: boolean): Promise<AdminJamData> {
+  const headers = await authHeader()
+  const res = await fetch('/api/admin/overview?resource=jam-update', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify({ id, active }),
+  })
+  if (!res.ok) throw new Error('Failed to update jam code')
+  return res.json()
+}
