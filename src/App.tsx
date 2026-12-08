@@ -21,6 +21,7 @@ import PhonemeDetailPage from './pages/PhonemeDetailPage'
 import VoiceSettingsPage from './pages/VoiceSettingsPage'
 import MissionPage from './pages/MissionPage'
 import ClubPage from './pages/ClubPage'
+import ClubSituationsPage from './pages/ClubSituationsPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import PrivacyPage from './pages/PrivacyPage'
 import ImpressumPage from './pages/ImpressumPage'
@@ -112,6 +113,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <CategoryGridPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/conversational-english/club"
+        element={
+          <ProtectedRoute>
+            <ClubSituationsPage />
           </ProtectedRoute>
         }
       />

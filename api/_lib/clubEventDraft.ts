@@ -189,7 +189,7 @@ Part 3 starts with about 3 minutes of topic work, then about 9 minutes of situat
   }
 }
 
-const ROLE_RULES = `- "a" and "b": the two role cards. "name": a first name (at most 20 characters). "persona": 2 to 4 words, like "The new neighbour" (at most 36 characters). "situation": in the second person ("You…"), at most 150 characters. "goal": one short sentence, at most 90 characters. "phrases": exactly 2 useful phrases that this role can use, each at most 55 characters.
+const ROLE_RULES = `- "a" and "b": the two role cards. "name": a first name (at most 20 characters). "persona": 2 to 4 words, like "The new neighbour" (at most 36 characters). "situation": in the second person ("You…"), at most 150 characters. "goal": one short sentence, at most 90 characters. "phrases": exactly 4 useful phrases that this role can use in the conversation (opening, asking, reacting, closing), each at most 55 characters.
 - Role A is the person the learner plays on the platform (they usually start the conversation and want something); role B is the other person. Give B some information A has to find out, so the talk has a purpose.`
 
 /** Keeps what is already filled in; only empty fields take the draft (the autofill's gaps). */
@@ -210,12 +210,12 @@ function situationPrompt(ctx: DraftContext, current: Situation, others: string[]
     const bSpeaker = scenario.rehearsalScript.find((l) => l.speaker !== 'You')?.speaker ?? ''
     // Cards for a Conversational English scenario carry no name and no goal.
     const system = `${header(ctx)}
-{"a": {"persona": "...", "situation": "...", "phrases": ["...", "..."]}, "b": {"persona": "...", "situation": "...", "phrases": ["...", "..."]}}
+{"a": {"persona": "...", "situation": "...", "phrases": ["...", "...", "...", "..."]}, "b": {"persona": "...", "situation": "...", "phrases": ["...", "...", "...", "..."]}}
 
 Write printed role cards for an existing dialogue (input "dialogue": A is the learner, B the other speaker, called "${bSpeaker}" in the script). The cards must fit the dialogue exactly: same facts, same situation. No names and no goals on the cards.
 - "persona": who this person is, 2 to 4 words without a name, like "The hotel guest" or "The receptionist" (at most 36 characters).
 - "situation": in the second person ("You…"), at most 200 characters: where you are, what is happening and what you want or have to do.
-- "phrases": exactly 2 useful phrases that this role says or could say in this conversation, each at most 55 characters.
+- "phrases": exactly 4 useful phrases that this role says or could say in this conversation (opening, asking, reacting, closing), each at most 55 characters.
 - Role A is the learner (the "You" lines); role B is the other speaker.`
     return {
       system,
@@ -229,7 +229,7 @@ Write printed role cards for an existing dialogue (input "dialogue": A is the le
   }
   if (current.locked) throw new HttpError(409, { error: 'locked' })
   const system = `${header(ctx)}
-{"title": "...", "a": {"name": "...", "persona": "...", "situation": "...", "goal": "...", "phrases": ["...", "..."]}, "b": {"name": "...", "persona": "...", "situation": "...", "goal": "...", "phrases": ["...", "..."]}, "lines": [{"role": "A", "text": "..."}]}
+{"title": "...", "a": {"name": "...", "persona": "...", "situation": "...", "goal": "...", "phrases": ["...", "...", "...", "..."]}, "b": {"name": "...", "persona": "...", "situation": "...", "goal": "...", "phrases": ["...", "...", "...", "..."]}, "lines": [{"role": "A", "text": "..."}]}
 
 Write one everyday situation for a role-play in pairs, linked to the theme. If the input has a "brief", build the situation on it. Make it different from the other situations (input "others").
 - "title": short, at most 50 characters.

@@ -2,6 +2,10 @@ import { categories } from '../data/categories'
 import CategoryTile from '../components/CategoryTile'
 import PageHeading from '../components/PageHeading'
 import { localizeCategory, useLanguage } from '../lib/i18n'
+import { scenarioPhotos } from '../assets/scenarioPhotos'
+
+/** The club tile uses the networking photo (the club's own conversations are people meeting and talking). */
+const clubTilePhoto = scenarioPhotos['networking-conference-coffee']
 
 export default function CategoryGridPage() {
   const { lang, t } = useLanguage()
@@ -19,6 +23,8 @@ export default function CategoryGridPage() {
             to={c.status === 'active' ? `/conversational-english/${c.id}` : `/coming-soon/${c.id}`}
           />
         ))}
+        {/* The conversations written for club events (published ones), last. */}
+        <CategoryTile title={t('clubSituations')} photo={clubTilePhoto} to="/conversational-english/club" />
       </div>
     </div>
   )
