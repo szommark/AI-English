@@ -586,13 +586,16 @@ const CARDS_CSS = `${BASE_CSS}
   ul.phrases { list-style: none; margin: 0; padding: 0; }
   ul.phrases li { position: relative; padding-left: 3mm; margin-bottom: 0.5mm; font-style: italic; }
   ul.phrases li::before { content: ''; position: absolute; left: 0.6mm; top: 1.3mm; width: 1.1mm; height: 1.1mm; border: 0.25mm solid var(--ink); transform: rotate(45deg); }
-  /* Title and persona beside the QR code (top right), so the text below runs the full width. */
-  .top { display: flex; align-items: flex-start; gap: 2mm; margin-bottom: 0.6mm; }
-  .toptext { flex: 1; min-width: 0; }
-  .qr { flex: none; display: flex; flex-direction: column; align-items: center; gap: 0.4mm; }
-  .qrbox { border: 0.3mm solid ${GOLD}; padding: 0.5mm; background: #fff; }
-  .qr svg, .qr .qr-placeholder { display: block; width: 12.5mm; height: 12.5mm; }
-  .qr p { margin: 0; font-size: 5.6pt; line-height: 1.15; color: #4b5563; text-align: center; }
+  /* Two columns under the title: the situation, goal and QR code on the left, the useful phrases on the right. */
+  .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; margin-top: 0.4mm; }
+  .left { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding-right: 2.4mm; }
+  .right { min-height: 0; overflow: hidden; padding-left: 2.4mm; border-left: 0.25mm solid ${GOLD}; font-size: 8.8pt; line-height: 1.28; }
+  .right ul.phrases li { margin-bottom: 1mm; }
+  .cols .label:first-child { margin-top: 0 !important; }
+  .qr { margin-top: auto; display: flex; align-items: center; gap: 1.6mm; padding-top: 1.2mm; }
+  .qrbox { flex: none; border: 0.3mm solid ${GOLD}; padding: 0.5mm; background: #fff; }
+  .qr svg, .qr .qr-placeholder { display: block; width: 13mm; height: 13mm; }
+  .qr p { margin: 0; font-size: 5.8pt; line-height: 1.2; color: #4b5563; }
 `
 
 function roleCard(s: Situation, n: number, role: CardRole, ctx: PrintContext): string {
@@ -602,14 +605,19 @@ function roleCard(s: Situation, n: number, role: CardRole, ctx: PrintContext): s
   const phrases = side.phrases.filter((p) => p.trim())
   return `<div class="card" style="--ink:${ink};--soft:${soft}">${DECO_CORNERS}<div class="cardin">
     <div class="rolehead">${DECO_FAN}<p class="rolename">ROLE ${role}</p>${side.name ? `<p class="name">${esc(side.name)}</p>` : ''}</div>
-    <div class="body" data-fit="${esc(`Situation ${n} · Role ${role} card`)}">
-      <div class="top"><div class="toptext">
-        <p class="sit"><span class="num"><b>${n}</b></span><span>${esc(s.title)}</span></p>
-        ${side.persona ? `<p class="persona">${esc(side.persona)}</p>` : ''}
-      </div><div class="qr"><div class="qrbox">${qr}</div><p>Practise online<br />as Role A</p></div></div>
-      <p>${esc(side.situation)}</p>
-      ${side.goal ? `<p class="label">Your goal</p><p>${esc(side.goal)}</p>` : ''}
-      ${phrases.length ? `<p class="label">Useful phrases</p><ul class="phrases">${phrases.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+    <div class="body">
+      <p class="sit"><span class="num"><b>${n}</b></span><span>${esc(s.title)}</span></p>
+      ${side.persona ? `<p class="persona">${esc(side.persona)}</p>` : ''}
+      <div class="cols">
+        <div class="left" data-fit="${esc(`Situation ${n} · Role ${role}, left side`)}">
+          <p class="label">The situation</p><p>${esc(side.situation)}</p>
+          ${side.goal ? `<p class="label">Your goal</p><p>${esc(side.goal)}</p>` : ''}
+          <div class="qr"><div class="qrbox">${qr}</div><p>Practise online as Role A</p></div>
+        </div>
+        <div class="right" data-fit="${esc(`Situation ${n} · Role ${role}, useful phrases`)}">
+          <p class="label">Useful phrases</p>${phrases.length ? `<ul class="phrases">${phrases.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+        </div>
+      </div>
     </div>
   </div></div>`
 }
