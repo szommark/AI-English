@@ -39,6 +39,17 @@ export interface BellsCopy {
   verses: Record<VerseId, string>
   /** Under the watch: the song's full length. */
   songLength: string
+  /** The song menu. */
+  songMenu: string
+  /** The built-in carol in the menu: "Carol of the Bells · …". */
+  builtinVersion: string
+  /** After a video song's name in the menu. */
+  videoTag: string
+  /** Under the menu while a song plays. */
+  songLocked: string
+  /** When the browser blocked the video from starting on its own. */
+  joinVideo: string
+  videoError: string
 }
 
 export const bellsCopy: Record<Lang, BellsCopy> = {
@@ -84,6 +95,12 @@ export const bellsCopy: Record<Lang, BellsCopy> = {
     sections: { call: 'Harangszó', dingdong: 'Ding-dong', echo: 'Visszhang', rising: 'Emelkedés', peak: 'Csúcspont', merry: 'Boldog karácsonyt', farewell: 'Távolodó harangok', coda: 'Lecsengés' },
     verses: { verse1: '1. versszak', verse2: '2. versszak', ending: 'Befejezés' },
     songLength: 'a dal hossza',
+    songMenu: 'Dal',
+    builtinVersion: 'Avalon harangjáték',
+    videoTag: 'videó',
+    songLocked: 'A dal végén választhattok másikat.',
+    joinVideo: 'Kattints ide, hogy te is halld a dalt',
+    videoError: 'Ezt a videót most nem lehet itt lejátszani.',
   },
   en: {
     bellLabel: 'Secret surprise',
@@ -97,13 +114,13 @@ export const bellsCopy: Record<Lang, BellsCopy> = {
     cancel: 'Cancel',
     title: 'Carol of the Bells',
     composer: 'Shchedryk · Mykola Leontovych',
-    enterIntro: 'Play together: anyone starts the carol, everyone picks an instrument or a choir and keeps tapping to bring it in. The choirs sing without words.',
+    enterIntro: 'Play together: anyone starts the song, everyone picks an instrument or a choir and keeps tapping to bring it in. The choirs sing without words.',
     yourName: 'Your name in the room',
     enter: 'Enter the room',
     start: 'Start',
     again: 'Play again',
     playing: 'Playing',
-    waiting: 'Anyone can start the carol.',
+    waiting: 'Anyone can start the song.',
     pickPart: 'Pick an instrument',
     tapHint: 'Keep tapping (or press the space bar) – your instrument plays while you tap.',
     tapPad: (part) => `Tap: ${part}`,
@@ -127,6 +144,12 @@ export const bellsCopy: Record<Lang, BellsCopy> = {
     sections: { call: 'Bell call', dingdong: 'Ding-dong', echo: 'Echo', rising: 'Rising', peak: 'Peak', merry: 'Merry Christmas', farewell: 'Fading bells', coda: 'Ending' },
     verses: { verse1: 'Verse 1', verse2: 'Verse 2', ending: 'Ending' },
     songLength: 'song length',
+    songMenu: 'Song',
+    builtinVersion: 'Avalon bells',
+    videoTag: 'video',
+    songLocked: 'You can pick another song when this one ends.',
+    joinVideo: 'Click here to hear the song too',
+    videoError: "This video can't be played here right now.",
   },
   de: {
     bellLabel: 'Geheime Überraschung',
@@ -170,5 +193,11 @@ export const bellsCopy: Record<Lang, BellsCopy> = {
     sections: { call: 'Glockenruf', dingdong: 'Ding-dong', echo: 'Echo', rising: 'Anstieg', peak: 'Höhepunkt', merry: 'Frohe Weihnachten', farewell: 'Ferne Glocken', coda: 'Ausklang' },
     verses: { verse1: 'Strophe 1', verse2: 'Strophe 2', ending: 'Schluss' },
     songLength: 'Länge des Lieds',
+    songMenu: 'Lied',
+    builtinVersion: 'Avalon-Glocken',
+    videoTag: 'Video',
+    songLocked: 'Wenn das Lied zu Ende ist, könnt ihr ein anderes wählen.',
+    joinVideo: 'Hier klicken, damit du das Lied auch hörst',
+    videoError: 'Dieses Video kann hier gerade nicht abgespielt werden.',
   },
 }

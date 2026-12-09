@@ -1,12 +1,13 @@
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 import type { PartId } from './score'
+import { BUILTIN_SONG_ID } from './songs'
 
 /**
  * The secret jam's shared room: a Supabase Realtime channel named after the room id that the
  * admin-made code opens (check_jam_code, 20261208120000_bells_jam_codes.sql). Nothing is stored:
- * presence says who is here and which instrument they hold, broadcasts carry Start, taps and the
- * song position for people who join while it plays. Works signed in or not.
+ * presence says who is here and which instrument they hold, broadcasts carry Start, the chosen song,
+ * taps and the song position for people who join while it plays. Works signed in or not.
  */
 
 const CODE_KEY = 'avalon:bellsCode'
@@ -79,13 +80,21 @@ export interface Member {
 
 export interface RoomHandlers {
   onMembers: (members: Member[]) => void
-  /** Someone pressed Start. */
-  onStart: (from: string) => void
-  /** Someone's song is `elapsed` seconds in (reply to a hello or a Start). */
-  onState: (elapsed: number, from: string) => void
+  /** Someone pressed Start on `song` (a song menu id). */
+  onStart: (song: string, from: string) => void
+  /** Someone's `song` is `elapsed` seconds in (reply to a hello or a Start). */
+  onState: (elapsed: number, song: string, from: string) => void
+  /** Someone picked `song` in the menu (or tells a newcomer which one is chosen). */
+  onSong: (song: string, from: string) => void
   /** Someone asked where the song is. */
   onHello: (from: string) => void
   onTap: (from: string, part: PartId) => void
+}
+
+/** The song id in a message; older pages send none and only know the built-in carol. */
+function songOf(payload: Record<string, unknown> | undefined): string {
+  const song = payload?.song
+  return typeof song === 'string' && song.length <= 64 ? song : BUILTIN_SONG_ID
 }
 
 export class JamRoom {
@@ -107,11 +116,12 @@ export class JamRoom {
         })
         handlers.onMembers(members.sort((a, b) => a.name.localeCompare(b.name)))
       })
-      .on('broadcast', { event: 'start' }, ({ payload }) => handlers.onStart(String(payload?.from ?? '')))
+      .on('broadcast', { event: 'start' }, ({ payload }) => handlers.onStart(songOf(payload), String(payload?.from ?? '')))
       .on('broadcast', { event: 'state' }, ({ payload }) => {
         const elapsed = Number(payload?.elapsed)
-        if (Number.isFinite(elapsed)) handlers.onState(elapsed, String(payload?.from ?? ''))
+        if (Number.isFinite(elapsed)) handlers.onState(elapsed, songOf(payload), String(payload?.from ?? ''))
       })
+      .on('broadcast', { event: 'song' }, ({ payload }) => handlers.onSong(songOf(payload), String(payload?.from ?? '')))
       .on('broadcast', { event: 'hello' }, ({ payload }) => handlers.onHello(String(payload?.from ?? '')))
       .on('broadcast', { event: 'tap' }, ({ payload }) => {
         if (payload?.from && payload?.part) handlers.onTap(String(payload.from), payload.part as PartId)
@@ -133,12 +143,16 @@ export class JamRoom {
     void this.channel.track(this.me)
   }
 
-  start() {
-    this.send('start', {})
+  start(song: string) {
+    this.send('start', { song })
   }
 
-  state(elapsed: number) {
-    this.send('state', { elapsed })
+  state(elapsed: number, song: string) {
+    this.send('state', { elapsed, song })
+  }
+
+  song(song: string) {
+    this.send('song', { song })
   }
 
   tap(part: PartId) {

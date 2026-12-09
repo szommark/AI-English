@@ -1,10 +1,34 @@
 import { BEATS_PER_BAR, PART_IDS, SCORE, SECONDS_PER_BEAT, SONG_SECONDS, midiToFreq, type PartId, type ScoreEvent, type Voice } from './score'
 
+/** What the engine plays: a score on a beat grid. */
+export interface SongPlan {
+  /** Sorted by beat. */
+  score: ScoreEvent[]
+  secondsPerBeat: number
+  /** Seconds into the song where beat 0 falls (a video's first bar). */
+  offset: number
+  /** How long one tap keeps a part in: about a bar. */
+  holdSeconds: number
+  /** The song's length; Infinity when something else (a video) ends it. */
+  length: number
+}
+
+/** The built-in carol: the main part and every added part are synthesised. */
+export const BUILTIN_PLAN: SongPlan = {
+  score: SCORE,
+  secondsPerBeat: SECONDS_PER_BEAT,
+  offset: 0,
+  holdSeconds: SECONDS_PER_BEAT * BEATS_PER_BAR + 0.15,
+  length: SONG_SECONDS,
+}
+
 /**
- * Plays the Carol of the Bells score with Web Audio — every sound is synthesised, no files.
+ * Plays a jam score with Web Audio — every sound is synthesised, no files. The built-in carol has
+ * a main part that always plays; a video song has none (the video is the main part) and the page
+ * keeps the engine's clock on the video's (align()).
  *
  * The main part always plays. An added part sounds only while it is being tapped: each tap keeps
- * that part alive for HOLD_SECONDS, so tapping steadily holds it in, and it drops out about a bar
+ * that part alive for the plan's holdSeconds, so tapping steadily holds it in, and it drops out about a bar
  * after the tapping stops. Taps come from this player ("me") and, when "hear everyone" is on,
  * from the other people in the room; whoever taps, a part sounds once, in time with the beat.
  * A held sound (choir, organ, horns) that is already under way when its part comes in starts at
@@ -13,7 +37,6 @@ import { BEATS_PER_BAR, PART_IDS, SCORE, SECONDS_PER_BEAT, SONG_SECONDS, midiToF
 
 const LOOKAHEAD_SECONDS = 0.15
 const TICK_MS = 25
-export const HOLD_SECONDS = SECONDS_PER_BEAT * BEATS_PER_BAR + 0.15
 const ME = 'me'
 
 type Wave = [type: OscillatorType, multiple: number, level: number, detuneCents?: number]
@@ -74,7 +97,8 @@ export class BellsEngine {
   private hearOthers = true
   /** source id → part → ctx time of that source's last tap. */
   private taps = new Map<string, Map<PartId, number>>()
-  private byPart = new Map<PartId, ScoreEvent[]>(PART_IDS.map((p) => [p, SCORE.filter((e) => e.part === p)]))
+  private plan: SongPlan = BUILTIN_PLAN
+  private byPart = new Map<PartId, ScoreEvent[]>()
   onEnd: (() => void) | null = null
 
   constructor() {
@@ -100,6 +124,14 @@ export class BellsEngine {
     this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate)
     const data = this.noise.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+    this.setPlan(BUILTIN_PLAN)
+  }
+
+  /** Switches the song (stops it first). */
+  setPlan(plan: SongPlan) {
+    this.stop()
+    this.plan = plan
+    this.byPart = new Map(PART_IDS.map((p) => [p, plan.score.filter((e) => e.part === p)]))
   }
 
   /** Call from a click or tap: browsers keep audio locked until the page is touched. */
@@ -121,19 +153,51 @@ export class BellsEngine {
     this.stop()
     void this.unlock()
     const from = Math.max(0, fromSeconds)
-    if (from >= SONG_SECONDS) return
+    if (from >= this.plan.length) return
     this.songStart = this.ctx.currentTime + 0.12 - from
     this.scheduledUntil = this.ctx.currentTime
-    const fromBeat = from / SECONDS_PER_BEAT
-    this.nextIndex = SCORE.findIndex((e) => e.beat >= fromBeat - 0.01)
-    if (this.nextIndex < 0) this.nextIndex = SCORE.length
+    this.nextIndex = this.indexAfter(this.ctx.currentTime + 0.11)
     this.playing = true
     this.timer = window.setInterval(() => this.tick(), TICK_MS)
     this.tick()
-    this.endTimer = window.setTimeout(() => {
-      this.stop()
-      this.onEnd?.()
-    }, (SONG_SECONDS - from) * 1000 + 150)
+    if (Number.isFinite(this.plan.length)) {
+      this.endTimer = window.setTimeout(() => {
+        this.stop()
+        this.onEnd?.()
+      }, (this.plan.length - from) * 1000 + 150)
+    }
+  }
+
+  /**
+   * Moves the clock so that the song is `seconds` in right now, without starting over: notes
+   * already sent stay, the next ones follow the new position. Used to follow a video.
+   */
+  align(seconds: number) {
+    if (!this.playing) {
+      this.start(seconds)
+      // start() leaves a moment to schedule; a video is already sounding, so no lead-in.
+      this.songStart = this.ctx.currentTime - seconds
+      this.nextIndex = this.indexAfter(this.ctx.currentTime)
+      return
+    }
+    const shift = this.ctx.currentTime - seconds - this.songStart
+    this.songStart += shift
+    const next = this.indexAfter(this.scheduledUntil)
+    // A small step back would replay notes just sent: carry on from where we were instead.
+    this.nextIndex = Math.abs(shift) < 1 ? Math.max(next, this.nextIndex) : next
+  }
+
+  /** The first score event that falls after ctx time `t`. */
+  private indexAfter(t: number): number {
+    const score = this.plan.score
+    let lo = 0
+    let hi = score.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (this.timeOf(score[mid]) <= t - 0.01) lo = mid + 1
+      else hi = mid
+    }
+    return lo
   }
 
   stop() {
@@ -163,7 +227,7 @@ export class BellsEngine {
       audible && !wasActive && this.playing
         ? (this.byPart.get(part) ?? []).filter((e) => {
             const t = this.timeOf(e)
-            return t <= this.scheduledUntil && t + e.dur * SECONDS_PER_BEAT > now + 0.08 && !this.isActive(part, t)
+            return t <= this.scheduledUntil && t + e.dur * this.plan.secondsPerBeat > now + 0.08 && !this.isActive(part, t)
           })
         : []
 
@@ -177,7 +241,7 @@ export class BellsEngine {
       else if (e.dur >= 1) {
         // A held note already under way: come in now for the rest of it.
         const start = now + 0.02
-        this.play(e, start, (t + e.dur * SECONDS_PER_BEAT - start) / SECONDS_PER_BEAT)
+        this.play(e, start, (t + e.dur * this.plan.secondsPerBeat - start) / this.plan.secondsPerBeat)
       }
     }
   }
@@ -188,7 +252,7 @@ export class BellsEngine {
   }
 
   private timeOf(e: ScoreEvent): number {
-    return this.songStart + e.beat * SECONDS_PER_BEAT
+    return this.songStart + this.plan.offset + e.beat * this.plan.secondsPerBeat
   }
 
   /** Whether `part` would sound at ctx time `t`. */
@@ -196,7 +260,7 @@ export class BellsEngine {
     for (const [source, parts] of this.taps) {
       if (source !== ME && !this.hearOthers) continue
       const at = parts.get(part)
-      if (at !== undefined && t >= at - LOOKAHEAD_SECONDS && t <= at + HOLD_SECONDS) return true
+      if (at !== undefined && t >= at - LOOKAHEAD_SECONDS && t <= at + this.plan.holdSeconds) return true
     }
     return false
   }
@@ -204,8 +268,9 @@ export class BellsEngine {
   private tick() {
     const now = this.ctx.currentTime
     const horizon = now + LOOKAHEAD_SECONDS
-    while (this.nextIndex < SCORE.length) {
-      const event = SCORE[this.nextIndex]
+    const score = this.plan.score
+    while (this.nextIndex < score.length) {
+      const event = score[this.nextIndex]
       const t = this.timeOf(event)
       if (t > horizon) break
       this.nextIndex++
@@ -216,7 +281,7 @@ export class BellsEngine {
   }
 
   private play(e: ScoreEvent, t: number, durBeats = e.dur) {
-    const dur = Math.max(0.05, durBeats * SECONDS_PER_BEAT)
+    const dur = Math.max(0.05, durBeats * this.plan.secondsPerBeat)
     const f = midiToFreq(e.midi)
     const v = e.vel
     const held = HELD[e.voice]
