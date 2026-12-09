@@ -218,6 +218,41 @@ export async function createAdminJam(label: string, days: number): Promise<Admin
   return res.json()
 }
 
+/** A video song in the jam's song menu. */
+export interface AdminJamSong {
+  id?: string
+  title: string
+  artist: string
+  youtubeId: string
+  meter: '2/4' | '3/4' | '4/4' | '6/8' | '12/8'
+  bpm: number
+  /** Seconds into the video where bar 1 begins. */
+  firstBeat: number
+  key: string
+  chords: string
+  active: boolean
+  sortOrder: number
+}
+
+export async function fetchAdminJamSongs(): Promise<{ songs: AdminJamSong[] }> {
+  const headers = await authHeader()
+  const res = await fetch('/api/admin/overview?resource=jam-songs', { headers })
+  if (!res.ok) throw new Error('Failed to load jam songs')
+  return res.json()
+}
+
+/** Creates the song (no id) or saves changes to it; returns the whole list. */
+export async function saveAdminJamSong(song: AdminJamSong): Promise<{ songs: AdminJamSong[] }> {
+  const headers = await authHeader()
+  const res = await fetch('/api/admin/overview?resource=jam-song-save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(song),
+  })
+  if (!res.ok) throw new Error('Failed to save jam song')
+  return res.json()
+}
+
 export async function setAdminJamActive(id: string, active: boolean): Promise<AdminJamData> {
   const headers = await authHeader()
   const res = await fetch('/api/admin/overview?resource=jam-update', {

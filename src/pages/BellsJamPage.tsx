@@ -8,13 +8,16 @@ import { useLanguage } from '../lib/i18n'
 import { BellsEngine } from '../lib/bells/engine'
 import { JamRoom, checkJamCode, playerId, saveJamCode, saveName, savedJamCode, savedName, type Member } from '../lib/bells/room'
 import { BEATS_PER_BAR, PART_GROUPS, SECONDS_PER_BEAT, SECTIONS, SONG_SECONDS, TOTAL_BARS, TOTAL_BEATS, sectionAt, type PartId, type Section } from '../lib/bells/score'
+import { BUILTIN_PLAN, BUILTIN_SONG_ID, listJamSongs, videoPlan, type VideoSong } from '../lib/bells/songs'
+import { YT_STATE, loadYouTube, type YTPlayer } from '../lib/bells/youtube'
 import JamCodeForm from '../components/Bells/JamCodeForm'
 
 /**
- * The secret Carol of the Bells jam, opened with an admin-made code from the bell on the top bar.
- * Anyone in the room presses Start and the carol plays through to the end (no pause, no seeking);
- * each person picks an instrument and keeps tapping to bring it in. "Hear everyone" adds the parts
- * the others are tapping; "Only me" plays just your own. Everyone sees who is in the room.
+ * The secret jam, opened with an admin-made code from the bell on the top bar. The room picks a
+ * song from the menu: the built-in Carol of the Bells (all synthesised) or a YouTube recording the
+ * admin added, where the video is the main part. Anyone presses Start and the song plays through to
+ * the end (no pause, no seeking); each person picks an instrument and keeps tapping to bring it in.
+ * "Hear everyone" adds the parts the others are tapping; "Only me" plays just your own.
  */
 
 const MUSIC_SECONDS = TOTAL_BEATS * SECONDS_PER_BEAT
@@ -22,6 +25,12 @@ const MUSIC_SECONDS = TOTAL_BEATS * SECONDS_PER_BEAT
 const SEND_EVERY_MS = 300
 /** How long a player's name glows after their tap. */
 const GLOW_MS = 600
+/** A video song's parts are written this far ahead until the video tells its own length. */
+const VIDEO_PLAN_SECONDS = 900
+/** How far (seconds) the instruments may drift from the video before they are moved. */
+const VIDEO_DRIFT = 0.08
+/** A video that hasn't started this long after Start was probably blocked by the browser. */
+const JOIN_CHECK_MS = 2500
 
 const PART_ICONS: Record<PartId, LucideIcon> = {
   chimes: BellRing,
@@ -72,6 +81,7 @@ export default function BellsJamPage() {
 
   const [phase, setPhase] = useState<Phase>('checking')
   const [roomId, setRoomId] = useState<string | null>(null)
+  const [code, setCode] = useState<string | null>(null)
   const [name, setName] = useState(savedName)
   const [members, setMembers] = useState<Member[]>([])
   const [connected, setConnected] = useState(false)
@@ -82,6 +92,11 @@ export default function BellsJamPage() {
   const [now, setNow] = useState(() => Date.now())
   const [hasPlayed, setHasPlayed] = useState(false)
   const [audioError, setAudioError] = useState(false)
+  const [songs, setSongs] = useState<VideoSong[]>([])
+  const [songId, setSongId] = useState(BUILTIN_SONG_ID)
+  const [videoLength, setVideoLength] = useState<number | null>(null)
+  const [needsJoin, setNeedsJoin] = useState(false)
+  const [videoError, setVideoError] = useState(false)
 
   const me = useMemo(() => playerId(), [])
   const engineRef = useRef<BellsEngine | null>(null)
@@ -90,21 +105,202 @@ export default function BellsJamPage() {
   const lastTapRef = useRef(new Map<string, number>())
   const memberIdsRef = useRef(new Set<string>())
   const padRef = useRef<HTMLButtonElement | null>(null)
+  // Song state the room's handlers read (they are made once, when entering the room).
+  const songsRef = useRef<VideoSong[]>([])
+  const songIdRef = useRef(BUILTIN_SONG_ID)
+  /** A song someone else picked before the menu had loaded. */
+  const wantedSongRef = useRef<string | null>(null)
+  const playingRef = useRef(false)
+  const durationRef = useRef(0)
+  // The YouTube player.
+  const videoBoxRef = useRef<HTMLDivElement | null>(null)
+  const playerRef = useRef<YTPlayer | null>(null)
+  const playerReadyRef = useRef(false)
+  /** Where the room's song should be: seconds in at performance.now() `at`. */
+  const roomClockRef = useRef<{ from: number; at: number } | null>(null)
+  const videoStartedRef = useRef(false)
+  const lastVideoTimeRef = useRef(-1)
+  const driftRef = useRef<number[]>([])
+  const joinTimerRef = useRef<number | null>(null)
+
+  const videoSong = songs.find((s) => s.id === songId) ?? null
+
+  /** Everything that plays, switches or follows the song. Uses refs only, so it is made once. */
+  const jam = useMemo(() => {
+    const videoOf = (id: string) => songsRef.current.find((s) => s.id === id) ?? null
+    const isBuiltin = () => songIdRef.current === BUILTIN_SONG_ID
+
+    const setRunning = (on: boolean) => {
+      playingRef.current = on
+      setPlaying(on)
+      if (on) setHasPlayed(true)
+    }
+
+    /** Seconds into the room's song. */
+    const position = (): number => {
+      if (!playingRef.current) return 0
+      if (isBuiltin()) return engineRef.current?.elapsed() ?? 0
+      const p = playerRef.current
+      if (p && playerReadyRef.current && videoStartedRef.current) return p.getCurrentTime()
+      const clockNow = roomClockRef.current
+      return clockNow ? clockNow.from + (performance.now() - clockNow.at) / 1000 : 0
+    }
+
+    /** The song's length in seconds (Infinity while a video hasn't said). */
+    const length = () => (isBuiltin() ? MUSIC_SECONDS : durationRef.current || Infinity)
+
+    const playVideoAt = (from: number) => {
+      const p = playerRef.current
+      if (!p || !playerReadyRef.current) return // onReady picks it up from roomClockRef
+      videoStartedRef.current = false
+      p.seekTo(from, true)
+      p.playVideo()
+      if (joinTimerRef.current !== null) window.clearTimeout(joinTimerRef.current)
+      joinTimerRef.current = window.setTimeout(() => {
+        const state = playerRef.current?.getPlayerState()
+        if (playingRef.current && state !== YT_STATE.playing && state !== YT_STATE.buffering) setNeedsJoin(true)
+      }, JOIN_CHECK_MS)
+    }
+
+    /** Plays the chosen song from `from` seconds, here only (the caller tells the room). */
+    const startLocal = (from: number) => {
+      const engine = engineRef.current
+      if (!engine) return
+      roomClockRef.current = { from, at: performance.now() }
+      setRunning(true)
+      if (isBuiltin()) {
+        engine.start(from)
+        return
+      }
+      engine.stop()
+      driftRef.current = []
+      playVideoAt(from)
+    }
+
+    const stopLocal = () => {
+      engineRef.current?.stop()
+      if (!isBuiltin() && playerReadyRef.current) playerRef.current?.pauseVideo()
+      setRunning(false)
+    }
+
+    /** Switches the menu to `id` (only while nothing plays). */
+    const selectSong = (id: string) => {
+      if (playingRef.current) return
+      if (id !== BUILTIN_SONG_ID && !videoOf(id)) {
+        wantedSongRef.current = id
+        return
+      }
+      wantedSongRef.current = null
+      if (id === songIdRef.current) return
+      if (playerReadyRef.current) playerRef.current?.stopVideo()
+      songIdRef.current = id
+      setSongId(id)
+      setVideoError(false)
+      setNeedsJoin(false)
+      setHasPlayed(false)
+      durationRef.current = 0
+      setVideoLength(null)
+      const song = videoOf(id)
+      engineRef.current?.setPlan(song ? videoPlan(song, VIDEO_PLAN_SECONDS) : BUILTIN_PLAN)
+    }
+
+    /** The YouTube player's state changed. */
+    const onVideoState = (state: number) => {
+      const p = playerRef.current
+      const engine = engineRef.current
+      if (!p || !engine || isBuiltin()) return
+      if (state === YT_STATE.playing) {
+        setNeedsJoin(false)
+        const d = p.getDuration()
+        if (d > 0 && d !== durationRef.current) {
+          durationRef.current = d
+          setVideoLength(d)
+          const song = videoOf(songIdRef.current)
+          if (song && d > VIDEO_PLAN_SECONDS) engine.setPlan(videoPlan(song, d))
+        }
+        if (!playingRef.current) {
+          // Someone clicked the video itself: that counts as Start.
+          roomClockRef.current = { from: p.getCurrentTime(), at: performance.now() }
+          setRunning(true)
+          roomRef.current?.start(songIdRef.current)
+        }
+        videoStartedRef.current = true
+        driftRef.current = []
+        lastVideoTimeRef.current = -1
+        engine.align(p.getCurrentTime())
+      } else if (state === YT_STATE.buffering) {
+        engine.stop()
+      } else if (state === YT_STATE.paused) {
+        engine.stop()
+        // No pausing in the jam: a click on the video starts it again.
+        if (playingRef.current && videoStartedRef.current) p.playVideo()
+        else if (playingRef.current) setNeedsJoin(true)
+      } else if (state === YT_STATE.ended) {
+        engine.stop()
+        videoStartedRef.current = false
+        setRunning(false)
+      }
+    }
+
+    /** Keeps the instruments on the video's clock (called every 100 ms). */
+    const followVideo = () => {
+      if (!playingRef.current || isBuiltin()) return
+      const p = playerRef.current
+      const engine = engineRef.current
+      if (!p || !engine || !playerReadyRef.current || p.getPlayerState() !== YT_STATE.playing) return
+      const t = p.getCurrentTime()
+      if (t === lastVideoTimeRef.current) return // no fresh reading yet
+      lastVideoTimeRef.current = t
+      if (!engine.isPlaying) {
+        engine.align(t)
+        driftRef.current = []
+        return
+      }
+      // The player's time arrives late, never early: the largest gap of the last few is the truest.
+      const gaps = driftRef.current
+      gaps.push(t - engine.elapsed())
+      if (gaps.length > 8) gaps.shift()
+      if (gaps.length < 4) return
+      const gap = Math.max(...gaps)
+      if (Math.abs(gap) > VIDEO_DRIFT) {
+        engine.align(engine.elapsed() + gap)
+        driftRef.current = []
+      }
+    }
+
+    /** The video player is ready: play it if a Start came in while it loaded. */
+    const onVideoReady = () => {
+      playerReadyRef.current = true
+      const clockNow = roomClockRef.current
+      if (playingRef.current && clockNow && !isBuiltin()) playVideoAt(clockNow.from + (performance.now() - clockNow.at) / 1000)
+    }
+
+    /** The browser blocked the video: a click here plays it at the room's position. */
+    const joinVideo = () => {
+      setNeedsJoin(false)
+      void engineRef.current?.unlock()
+      playVideoAt(position())
+    }
+
+    return { videoOf, isBuiltin, position, length, startLocal, stopLocal, selectSong, onVideoState, followVideo, onVideoReady, joinVideo }
+  }, [])
 
   // A saved or linked (?code=) code opens the room straight away; otherwise ask for one.
   useEffect(() => {
     const fromLink = new URLSearchParams(window.location.search).get('code')
-    const code = fromLink ?? savedJamCode()
-    if (!code) {
+    const saved = fromLink ?? savedJamCode()
+    if (!saved) {
       setPhase('code')
       return
     }
     let cancelled = false
-    checkJamCode(code)
+    checkJamCode(saved)
       .then((id) => {
         if (cancelled) return
         if (id) {
-          saveJamCode(code.trim().toUpperCase())
+          const clean = saved.trim().toUpperCase()
+          saveJamCode(clean)
+          setCode(clean)
           setRoomId(id)
           setPhase('lobby')
         } else {
@@ -118,24 +314,78 @@ export default function BellsJamPage() {
     }
   }, [])
 
-  // Leave the room and close the audio when the page closes.
+  // The song menu: the admin's video songs, read with the room's code.
+  useEffect(() => {
+    if (!code) return
+    let cancelled = false
+    listJamSongs(code)
+      .then((list) => {
+        if (cancelled) return
+        songsRef.current = list
+        setSongs(list)
+        if (wantedSongRef.current) jam.selectSong(wantedSongRef.current)
+      })
+      .catch(() => {
+        // Only the built-in carol then.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [code, jam])
+
+  // Leave the room and close the audio and the video when the page closes.
   useEffect(
     () => () => {
       roomRef.current?.leave()
       engineRef.current?.dispose()
+      playerRef.current?.destroy()
+      if (joinTimerRef.current !== null) window.clearTimeout(joinTimerRef.current)
     },
     [],
   )
 
-  // Song position, section and the name glows.
+  // Song position, section, the name glows, and the instruments following the video.
   useEffect(() => {
     if (phase !== 'room') return
     const id = window.setInterval(() => {
+      jam.followVideo()
       setNow(Date.now())
-      setElapsed(engineRef.current?.elapsed() ?? 0)
+      setElapsed(jam.position())
     }, 100)
     return () => window.clearInterval(id)
-  }, [phase])
+  }, [phase, jam])
+
+  // The YouTube player: made the first time a video song is chosen, then reused for the others.
+  useEffect(() => {
+    if (phase !== 'room' || !videoSong) return
+    if (playerRef.current) {
+      if (playerReadyRef.current) playerRef.current.cueVideoById(videoSong.youtubeId)
+      return
+    }
+    let cancelled = false
+    loadYouTube()
+      .then((YT) => {
+        const box = videoBoxRef.current
+        if (cancelled || !box || playerRef.current) return
+        const holder = document.createElement('div')
+        box.appendChild(holder)
+        playerRef.current = new YT.Player(holder, {
+          videoId: videoSong.youtubeId,
+          width: '100%',
+          height: '100%',
+          playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, origin: window.location.origin },
+          events: {
+            onReady: () => jam.onVideoReady(),
+            onStateChange: (e) => jam.onVideoState(e.data),
+            onError: () => setVideoError(true),
+          },
+        })
+      })
+      .catch(() => setVideoError(true))
+    return () => {
+      cancelled = true
+    }
+  }, [phase, videoSong, jam])
 
   const enterRoom = useCallback(() => {
     if (!roomId) return
@@ -147,18 +397,17 @@ export default function BellsJamPage() {
       return
     }
     void engine.unlock()
-    engine.onEnd = () => setPlaying(false)
+    engine.onEnd = () => {
+      playingRef.current = false
+      setPlaying(false)
+    }
     engineRef.current = engine
+    const chosen = jam.videoOf(songIdRef.current)
+    if (chosen) engine.setPlan(videoPlan(chosen, VIDEO_PLAN_SECONDS))
 
     const trimmed = name.trim().slice(0, 24) || savedName()
     saveName(trimmed)
     setName(trimmed)
-
-    const startFrom = (seconds: number) => {
-      engine.start(seconds)
-      setPlaying(true)
-      setHasPlayed(true)
-    }
 
     roomRef.current = new JamRoom(roomId, { id: me, name: trimmed, part: null }, {
       onMembers: (list) => {
@@ -168,18 +417,41 @@ export default function BellsJamPage() {
         for (const id of memberIdsRef.current) if (!ids.has(id)) engine.forget(id)
         memberIdsRef.current = ids
       },
-      onStart: () => {
+      onStart: (song) => {
         // Already playing: tell the starter where we are, the longest-running song wins.
-        if (engine.isPlaying && engine.elapsed() < MUSIC_SECONDS) roomRef.current?.state(engine.elapsed())
-        else startFrom(0.08)
+        if (playingRef.current) {
+          roomRef.current?.state(jam.position(), songIdRef.current)
+          return
+        }
+        jam.selectSong(song)
+        if (songIdRef.current !== song) return // a video this page doesn't know (yet)
+        jam.startLocal(jam.isBuiltin() ? 0.08 : 0)
       },
-      onState: (theirs) => {
+      onState: (theirs, song) => {
         const target = theirs + 0.1
-        if (target >= MUSIC_SECONDS - 1) return
-        if (!engine.isPlaying || target - engine.elapsed() > 1) startFrom(target)
+        const sameSong = song === songIdRef.current
+        if (song === BUILTIN_SONG_ID && target >= MUSIC_SECONDS - 1) return
+        if (sameSong && target >= jam.length() - 1) return
+        if (song !== BUILTIN_SONG_ID && !jam.videoOf(song)) return
+        if (playingRef.current) {
+          if (target - jam.position() <= 1) return
+          if (sameSong) {
+            // Theirs has run longer: jump to it.
+            if (jam.isBuiltin()) jam.startLocal(target)
+            else playerRef.current?.seekTo(target, true)
+            return
+          }
+          jam.stopLocal()
+        }
+        jam.selectSong(song)
+        jam.startLocal(target)
+      },
+      onSong: (song) => {
+        if (!playingRef.current) jam.selectSong(song)
       },
       onHello: () => {
-        if (engine.isPlaying && engine.elapsed() < MUSIC_SECONDS) roomRef.current?.state(engine.elapsed())
+        if (playingRef.current) roomRef.current?.state(jam.position(), songIdRef.current)
+        else roomRef.current?.song(songIdRef.current)
       },
       onTap: (from, tapped) => {
         engine.tap(tapped, from)
@@ -187,16 +459,19 @@ export default function BellsJamPage() {
       },
     })
     setPhase('room')
-  }, [roomId, name, me])
+  }, [roomId, name, me, jam])
 
   const start = useCallback(() => {
-    const engine = engineRef.current
-    if (!engine) return
-    engine.start(0)
-    setPlaying(true)
-    setHasPlayed(true)
-    roomRef.current?.start()
-  }, [])
+    if (!engineRef.current) return
+    void engineRef.current.unlock()
+    jam.startLocal(0)
+    roomRef.current?.start(songIdRef.current)
+  }, [jam])
+
+  const chooseSong = (id: string) => {
+    jam.selectSong(id)
+    roomRef.current?.song(id)
+  }
 
   const tap = useCallback(() => {
     const engine = engineRef.current
@@ -224,7 +499,7 @@ export default function BellsJamPage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || e.repeat) return
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
       e.preventDefault()
       tap()
     }
@@ -249,17 +524,34 @@ export default function BellsJamPage() {
     roomRef.current = null
     engineRef.current?.dispose()
     engineRef.current = null
+    playerRef.current?.destroy()
+    playerRef.current = null
+    playerReadyRef.current = false
+    playingRef.current = false
+    songIdRef.current = BUILTIN_SONG_ID
+    songsRef.current = []
     saveJamCode(null)
+    setSongs([])
+    setSongId(BUILTIN_SONG_ID)
     setPlaying(false)
     setMembers([])
     setConnected(false)
     setRoomId(null)
+    setCode(null)
     setPhase('code')
   }
 
-  const progress = Math.min(1, elapsed / MUSIC_SECONDS)
+  const total = videoSong ? videoLength : MUSIC_SECONDS
+  const progress = total ? Math.min(1, elapsed / total) : 0
   const currentBar = Math.floor(elapsed / (SECONDS_PER_BEAT * BEATS_PER_BAR))
-  const currentSection = playing ? sectionAt(Math.min(currentBar, TOTAL_BARS - 1)) : null
+  const currentSection = playing && !videoSong ? sectionAt(Math.min(currentBar, TOTAL_BARS - 1)) : null
+  const status = !playing
+    ? c.waiting
+    : videoSong
+      ? [videoSong.title, videoSong.artist].filter(Boolean).join(' · ')
+      : currentSection
+        ? `${c.verses[currentSection.verse]} · ${c.sections[currentSection.id]}`
+        : c.playing
 
   return (
     <div className="relative">
@@ -267,8 +559,8 @@ export default function BellsJamPage() {
       <div className="relative z-10 mx-auto max-w-3xl border-2 border-[var(--club-gold)] bg-[var(--club-green)] p-1.5 text-[var(--club-cream)] shadow-xl">
         <div className="space-y-6 border border-[rgba(201,162,39,0.55)] px-5 py-7 sm:px-8">
           <header className="text-center">
-            <p className="text-xs uppercase tracking-[0.3em] text-[var(--club-gold)]">✦ {c.composer} ✦</p>
-            <h1 className="mt-2 font-brand text-4xl font-semibold text-[var(--club-gold-light)] sm:text-5xl">{c.title}</h1>
+            <p className="text-xs uppercase tracking-[0.3em] text-[var(--club-gold)]">✦ {videoSong ? videoSong.artist || c.videoTag : c.composer} ✦</p>
+            <h1 className="mt-2 font-brand text-4xl font-semibold text-[var(--club-gold-light)] sm:text-5xl">{videoSong ? videoSong.title : c.title}</h1>
           </header>
 
           {phase === 'checking' && <p className="text-center text-sm text-[var(--club-gold-light)]">{c.codeChecking}</p>}
@@ -276,8 +568,9 @@ export default function BellsJamPage() {
           {phase === 'code' && (
             <div className="mx-auto max-w-sm">
               <JamCodeForm
-                onOpen={(code, id) => {
-                  saveJamCode(code)
+                onOpen={(typed, id) => {
+                  saveJamCode(typed)
+                  setCode(typed)
                   setRoomId(id)
                   setPhase('lobby')
                 }}
@@ -310,14 +603,50 @@ export default function BellsJamPage() {
 
           {phase === 'room' && (
             <>
+              {/* The song menu */}
+              <section className="space-y-1">
+                <label className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-semibold uppercase tracking-wider text-[var(--club-gold)]">{c.songMenu}</span>
+                  <select
+                    value={songId}
+                    onChange={(e) => chooseSong(e.target.value)}
+                    disabled={playing}
+                    className="min-w-0 flex-1 border border-[var(--club-gold)] bg-[var(--club-paper)] px-3 py-2 text-[var(--club-green)] focus:outline-none focus:ring-2 focus:ring-[var(--club-gold-light)] disabled:opacity-70"
+                  >
+                    <option value={BUILTIN_SONG_ID}>
+                      {c.title} · {c.builtinVersion}
+                    </option>
+                    {songs.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {[s.title, s.artist].filter(Boolean).join(' · ')} ({c.videoTag})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {playing && <p className="text-xs text-[var(--club-gold-light)]">{c.songLocked}</p>}
+              </section>
+
+              {/* The video: the main part of a video song. Kept in the page so the player survives song changes. */}
+              <section className={videoSong ? 'mx-auto w-full max-w-md space-y-2' : 'hidden'}>
+                <div ref={videoBoxRef} className="aspect-video w-full overflow-hidden border border-[var(--club-gold)] bg-black [&>iframe]:h-full [&>iframe]:w-full" />
+                {needsJoin && (
+                  <button
+                    type="button"
+                    onClick={jam.joinVideo}
+                    className="w-full bg-[var(--club-gold)] px-4 py-2 text-sm font-semibold text-[var(--club-green)] hover:bg-[var(--club-gold-light)]"
+                  >
+                    {c.joinVideo}
+                  </button>
+                )}
+                {videoError && <p className="text-center text-sm text-red-200">{c.videoError}</p>}
+              </section>
+
               {/* Where the song is: the watch, the status and the verse bar */}
               <section aria-label={c.playing} className="flex items-center gap-4">
-                <SongWatch progress={progress} elapsed={elapsed} caption={c.songLength} />
+                <SongWatch progress={progress} elapsed={elapsed} total={videoSong ? videoLength : SONG_SECONDS} caption={c.songLength} />
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm text-[var(--club-gold-light)]">
-                      {currentSection ? `${c.verses[currentSection.verse]} · ${c.sections[currentSection.id]}` : c.waiting}
-                    </p>
+                    <p className="text-sm text-[var(--club-gold-light)]">{status}</p>
                     {!playing && (
                       <button
                         type="button"
@@ -336,30 +665,33 @@ export default function BellsJamPage() {
                     aria-valuenow={Math.round(progress * 100)}
                   >
                     <div className="h-full bg-[var(--club-gold)] transition-[width] duration-100 ease-linear" style={{ width: `${progress * 100}%` }} />
-                    {/* A thin mark at each part, a full-height one where a verse begins. */}
-                    {SECTIONS.slice(1).map((s, i) => {
-                      const verseStart = SECTIONS[i].verse !== s.verse
-                      return (
+                    {/* A thin mark at each part, a full-height one where a verse begins (built-in carol only). */}
+                    {!videoSong &&
+                      SECTIONS.slice(1).map((s, i) => {
+                        const verseStart = SECTIONS[i].verse !== s.verse
+                        return (
+                          <span
+                            key={`${s.verse}-${s.id}`}
+                            aria-hidden
+                            className={`absolute w-px bg-[var(--club-gold-light)] ${verseStart ? '-top-1 h-[calc(100%+0.5rem)] w-0.5' : 'top-1/2 h-1/2'}`}
+                            style={{ left: `${(s.startBar / TOTAL_BARS) * 100}%` }}
+                          />
+                        )
+                      })}
+                  </div>
+                  {!videoSong && (
+                    <div className="relative h-4 text-[11px]">
+                      {VERSES.map((v) => (
                         <span
-                          key={`${s.verse}-${s.id}`}
-                          aria-hidden
-                          className={`absolute w-px bg-[var(--club-gold-light)] ${verseStart ? '-top-1 h-[calc(100%+0.5rem)] w-0.5' : 'top-1/2 h-1/2'}`}
-                          style={{ left: `${(s.startBar / TOTAL_BARS) * 100}%` }}
-                        />
-                      )
-                    })}
-                  </div>
-                  <div className="relative h-4 text-[11px]">
-                    {VERSES.map((v) => (
-                      <span
-                        key={v.verse}
-                        className={`absolute truncate px-1 ${currentSection?.verse === v.verse ? 'font-semibold text-[var(--club-gold-light)]' : 'text-[var(--club-gold)]'}`}
-                        style={{ left: `${(v.startBar / TOTAL_BARS) * 100}%`, width: `${((v.endBar - v.startBar) / TOTAL_BARS) * 100}%` }}
-                      >
-                        {c.verses[v.verse]}
-                      </span>
-                    ))}
-                  </div>
+                          key={v.verse}
+                          className={`absolute truncate px-1 ${currentSection?.verse === v.verse ? 'font-semibold text-[var(--club-gold-light)]' : 'text-[var(--club-gold)]'}`}
+                          style={{ left: `${(v.startBar / TOTAL_BARS) * 100}%`, width: `${((v.endBar - v.startBar) / TOTAL_BARS) * 100}%` }}
+                        >
+                          {c.verses[v.verse]}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </section>
 
@@ -487,15 +819,16 @@ export default function BellsJamPage() {
 
 /**
  * A stopwatch face: the song's full length in the middle, a hand that goes round once over the
- * song, and the time played so far beneath it.
+ * song, and the time played so far beneath it. `total` is null while a video hasn't said its length.
  */
-function SongWatch({ progress, elapsed, caption }: { progress: number; elapsed: number; caption: string }) {
+function SongWatch({ progress, elapsed, total, caption }: { progress: number; elapsed: number; total: number | null; caption: string }) {
   const r = 40
   const circumference = 2 * Math.PI * r
   const angle = progress * 360
+  const length = total ? clock(total) : '–:––'
   return (
     <figure className="flex shrink-0 flex-col items-center gap-1">
-      <svg viewBox="0 0 100 112" className="h-28 w-24" role="img" aria-label={`${caption}: ${clock(SONG_SECONDS)}`}>
+      <svg viewBox="0 0 100 112" className="h-28 w-24" role="img" aria-label={`${caption}: ${length}`}>
         {/* Crown and buttons of the stopwatch */}
         <rect x="45" y="2" width="10" height="7" fill="var(--club-gold)" />
         <rect x="41" y="8" width="18" height="4" fill="var(--club-gold)" />
@@ -515,7 +848,7 @@ function SongWatch({ progress, elapsed, caption }: { progress: number; elapsed: 
             transform="rotate(-90)"
           />
           <text y="2" textAnchor="middle" fontSize="15" fontWeight="600" fill="var(--club-cream)" style={{ fontVariantNumeric: 'tabular-nums' }}>
-            {clock(SONG_SECONDS)}
+            {length}
           </text>
           <text y="15" textAnchor="middle" fontSize="9" fill="var(--club-gold-light)" style={{ fontVariantNumeric: 'tabular-nums' }}>
             {clock(elapsed)}

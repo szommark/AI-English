@@ -199,6 +199,74 @@ async function handleJamUpdate(req: VercelRequest, res: VercelResponse) {
   return handleJam(res)
 }
 
+// Video songs for the jam's song menu (jam_songs, 20261209120000_bells_jam_songs.sql).
+const JAM_METERS = ['2/4', '3/4', '4/4', '6/8', '12/8']
+
+async function handleJamSongs(res: VercelResponse) {
+  const { data, error } = await supabaseAdmin
+    .from('jam_songs')
+    .select('id, title, artist, youtube_id, meter, bpm, first_beat, key_name, chords, active, sort_order')
+    .order('sort_order')
+    .order('created_at')
+  if (error) {
+    console.error('Failed to load jam songs', error)
+    res.status(500).json({ error: 'Failed to load songs' })
+    return
+  }
+  res.status(200).json({
+    songs: (data ?? []).map((row) => ({
+      id: row.id,
+      title: row.title,
+      artist: row.artist,
+      youtubeId: row.youtube_id,
+      meter: row.meter,
+      bpm: Number(row.bpm),
+      firstBeat: Number(row.first_beat),
+      key: row.key_name,
+      chords: row.chords,
+      active: row.active,
+      sortOrder: row.sort_order,
+    })),
+  })
+}
+
+/** Creates a song (no id) or changes one; the body carries every field. */
+async function handleJamSongSave(req: VercelRequest, res: VercelResponse, userId: string) {
+  const b = (req.body ?? {}) as Record<string, unknown>
+  const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+  const title = text(b.title, 80)
+  const youtubeId = text(b.youtubeId, 11)
+  const meter = typeof b.meter === 'string' && JAM_METERS.includes(b.meter) ? b.meter : null
+  const bpm = typeof b.bpm === 'number' ? Math.round(b.bpm * 10) / 10 : NaN
+  const firstBeat = typeof b.firstBeat === 'number' ? Math.round(b.firstBeat * 100) / 100 : NaN
+  if (!title || !/^[A-Za-z0-9_-]{11}$/.test(youtubeId) || !meter || !(bpm >= 30 && bpm <= 240) || !(firstBeat >= 0 && firstBeat <= 600)) {
+    res.status(400).json({ error: 'Title, a YouTube link, meter, bpm 30–240 and first beat 0–600 s are required' })
+    return
+  }
+  const row = {
+    title,
+    artist: text(b.artist, 80),
+    youtube_id: youtubeId,
+    meter,
+    bpm,
+    first_beat: firstBeat,
+    key_name: text(b.key, 12),
+    chords: text(b.chords, 4000),
+    active: b.active !== false,
+    sort_order: typeof b.sortOrder === 'number' && Number.isInteger(b.sortOrder) ? b.sortOrder : 0,
+  }
+  const { error } =
+    typeof b.id === 'string'
+      ? await supabaseAdmin.from('jam_songs').update(row).eq('id', b.id)
+      : await supabaseAdmin.from('jam_songs').insert({ ...row, created_by: userId })
+  if (error) {
+    console.error('Failed to save jam song', error)
+    res.status(500).json({ error: 'Failed to save song' })
+    return
+  }
+  return handleJamSongs(res)
+}
+
 async function handleFeedback(res: VercelResponse, run: () => Promise<unknown>, failure: string) {
   try {
     res.status(200).json(await run())
@@ -212,7 +280,7 @@ async function handleFeedback(res: VercelResponse, run: () => Promise<unknown>, 
   }
 }
 
-const METHODS: Record<string, string> = { 'usage-manual': 'PUT', 'qr-create': 'POST', 'jam-create': 'POST', 'jam-update': 'PATCH', 'feedback-update': 'PATCH', 'client-error-update': 'PATCH' }
+const METHODS: Record<string, string> = { 'usage-manual': 'PUT', 'qr-create': 'POST', 'jam-create': 'POST', 'jam-update': 'PATCH', 'jam-song-save': 'POST', 'feedback-update': 'PATCH', 'client-error-update': 'PATCH' }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const resource = req.query.resource
@@ -241,6 +309,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (resource === 'jam') return handleJam(res)
   if (resource === 'jam-create') return handleJamCreate(req, res, user.id)
   if (resource === 'jam-update') return handleJamUpdate(req, res)
+  if (resource === 'jam-songs') return handleJamSongs(res)
+  if (resource === 'jam-song-save') return handleJamSongSave(req, res, user.id)
   if (resource === 'feedback') {
     return handleFeedback(res, async () => ({ reports: await listFeedback() }), 'Failed to load reports')
   }
