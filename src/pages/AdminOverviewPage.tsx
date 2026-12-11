@@ -6,6 +6,7 @@ import AdminQrCard from '../components/admin/AdminQrCard'
 import AdminClubCard from '../components/admin/AdminClubCard'
 import AdminJamCard from '../components/admin/AdminJamCard'
 import AdminJamSongsCard from '../components/admin/AdminJamSongsCard'
+import AdminBackupCard from '../components/admin/AdminBackupCard'
 
 export default function AdminOverviewPage() {
   const [overview, setOverview] = useState<AdminOverview | null>(null)
@@ -123,6 +124,8 @@ export default function AdminOverviewPage() {
         <AdminJamSongsCard />
 
         <AdminGamificationCard />
+
+        <AdminBackupCard />
     </div>
   )
 }

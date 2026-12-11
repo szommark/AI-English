@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
 import type { ModelFeature, ModelId } from './models'
 import type { AdminUsageSnapshot, ManualMeterId } from './usageLimits'
+import type { BackupCatalog } from './backup'
 
 async function authHeader(): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession()
@@ -251,6 +252,48 @@ export async function saveAdminJamSong(song: AdminJamSong): Promise<{ songs: Adm
   })
   if (!res.ok) throw new Error('Failed to save jam song')
   return res.json()
+}
+
+export interface AdminBackupRecord {
+  format: 'sql' | 'csv'
+  tables: number
+  rows: number
+  bytes: number
+  createdAt: string
+  by: string
+}
+
+export async function fetchAdminBackupCatalog(): Promise<{ catalog: BackupCatalog; recent: AdminBackupRecord[] }> {
+  const headers = await authHeader()
+  const res = await fetch('/api/admin/overview?resource=backup', { headers })
+  if (!res.ok) throw new Error('Failed to load backup tables')
+  return res.json()
+}
+
+/** Every row of one table (JSON text per row), fetched a reply at a time. */
+export async function fetchAdminBackupRows(schema: string, table: string): Promise<string[]> {
+  const headers = await authHeader()
+  const rows: string[] = []
+  let offset: number | null = 0
+  while (offset !== null) {
+    const params = new URLSearchParams({ resource: 'backup-rows', schema, table, offset: String(offset) })
+    const res = await fetch(`/api/admin/overview?${params}`, { headers })
+    if (!res.ok) throw new Error(`Failed to load ${schema}.${table}`)
+    const page = (await res.json()) as { rows: string[]; nextOffset: number | null }
+    rows.push(...page.rows)
+    offset = page.nextOffset
+  }
+  return rows
+}
+
+export async function logAdminBackup(entry: { format: 'sql' | 'csv'; tables: number; rows: number; bytes: number }): Promise<void> {
+  const headers = await authHeader()
+  const res = await fetch('/api/admin/overview?resource=backup-log', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(entry),
+  })
+  if (!res.ok) throw new Error('Failed to record backup')
 }
 
 export async function setAdminJamActive(id: string, active: boolean): Promise<AdminJamData> {

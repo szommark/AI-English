@@ -6,6 +6,7 @@ import { isManualMeterId } from '../../src/lib/usageLimits.js'
 import { randomBytes } from 'node:crypto'
 import { FeedbackError, countNewFeedback, listFeedback, updateFeedback } from '../_lib/feedback.js'
 import { listClientErrors, updateClientError } from '../_lib/clientErrors.js'
+import { BackupError, loadBackupCatalog, loadBackupRows, logBackup } from '../_lib/backup.js'
 
 // Multiplexed by ?resource= (default: connections overview) to stay under Vercel Hobby's
 // 12-serverless-function cap — do not add new files directly under api/.
@@ -280,7 +281,20 @@ async function handleFeedback(res: VercelResponse, run: () => Promise<unknown>, 
   }
 }
 
-const METHODS: Record<string, string> = { 'usage-manual': 'PUT', 'qr-create': 'POST', 'jam-create': 'POST', 'jam-update': 'PATCH', 'jam-song-save': 'POST', 'feedback-update': 'PATCH', 'client-error-update': 'PATCH' }
+async function handleBackup(res: VercelResponse, run: () => Promise<unknown>, failure: string) {
+  try {
+    res.status(200).json(await run())
+  } catch (err) {
+    if (err instanceof BackupError) {
+      res.status(err.status).json({ error: err.message })
+      return
+    }
+    console.error(failure, err)
+    res.status(500).json({ error: failure })
+  }
+}
+
+const METHODS: Record<string, string> = { 'usage-manual': 'PUT', 'qr-create': 'POST', 'jam-create': 'POST', 'jam-update': 'PATCH', 'jam-song-save': 'POST', 'feedback-update': 'PATCH', 'client-error-update': 'PATCH', 'backup-log': 'POST' }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const resource = req.query.resource
@@ -325,6 +339,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   if (resource === 'client-error-update') {
     return handleFeedback(res, async () => ({ clientError: await updateClientError(req.body) }), 'Failed to update error')
+  }
+  if (resource === 'backup') return handleBackup(res, loadBackupCatalog, 'Failed to load the backup tables')
+  if (resource === 'backup-rows') {
+    return handleBackup(res, () => loadBackupRows(req.query), 'Failed to load backup rows')
+  }
+  if (resource === 'backup-log') {
+    return handleBackup(res, () => logBackup(req.body, user.id), 'Failed to record the backup')
   }
 
   const [{ data: links }, { data: attempts }] = await Promise.all([
