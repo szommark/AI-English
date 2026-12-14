@@ -333,6 +333,11 @@ const messages = {
   },
 
   crumbConversational: { hu: 'Társalgási angol', en: 'Conversational English', de: 'Konversationsenglisch' },
+  christmasSecretBell: {
+    hu: 'Karácsonyi titkos meglepetés vár rád',
+    en: 'A Christmas secret surprise is waiting',
+    de: 'Eine geheime Weihnachtsüberraschung wartet',
+  },
   crumbPronunciation: { hu: 'Kiejtés', en: 'Pronunciation', de: 'Aussprache' },
   // The three Pronunciation sessions keep their English names in every language.
   crumbSoundBank: { hu: 'Sound Bank', en: 'Sound Bank', de: 'Sound Bank' },

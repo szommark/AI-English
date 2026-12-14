@@ -3,6 +3,8 @@ import type { Scenario } from '../lib/types'
 import { scenarioPhotos } from '../assets/scenarioPhotos'
 import PlaceholderTileArt from './PlaceholderTileArt'
 import { localizeScenario, useLanguage } from '../lib/i18n'
+import ChristmasSecretBell from './Bells/ChristmasSecretBell'
+import { christmasSecretOn, christmasSecretPath } from '../data/christmasSecret'
 
 export default function ScenarioCard({ scenario }: { scenario: Scenario }) {
   const { lang, t } = useLanguage()
@@ -12,7 +14,7 @@ export default function ScenarioCard({ scenario }: { scenario: Scenario }) {
 
   return (
     <div className="group rounded-2xl border border-border bg-card overflow-hidden transition-all duration-300 hover:shadow-[var(--shadow-card)] hover:-translate-y-1">
-      <div className="h-44 overflow-hidden">
+      <div className="relative h-44 overflow-hidden">
         {photo ? (
           <img
             src={photo}
@@ -21,6 +23,9 @@ export default function ScenarioCard({ scenario }: { scenario: Scenario }) {
           />
         ) : (
           <PlaceholderTileArt seed={scenario.title} />
+        )}
+        {scenario.id === christmasSecretPath.scenarioId && christmasSecretOn() && (
+          <ChristmasSecretBell className="absolute right-3 top-3" />
         )}
       </div>
 

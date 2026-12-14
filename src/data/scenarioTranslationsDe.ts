@@ -861,4 +861,23 @@ export const scenarioTranslationsDe: Record<string, ScenarioTranslation> = {
       'Was für eine lustige Tradition! Es war schön, mit dir zu plaudern.',
     ],
   },
+  'christmas-secret-surprise': {
+    phrases: [
+      'Hast du einen geheimen Code für mich?',
+      'Was ich an Weihnachten am meisten mag, ist …',
+      'Mein liebstes Weihnachtsessen ist …',
+      'Könntest du das bitte buchstabieren?',
+      'Könntest du das noch einmal langsamer sagen?',
+      'Danke, und frohe Weihnachten!',
+    ],
+    script: [
+      'Ho ho hallo! Ich bin Tinsel, einer der Elfen vom Weihnachtsmann. Bist du wegen des Weihnachtsgeheimnisses hier?',
+      'Hallo Tinsel! Ja, genau. Hast du einen geheimen Code für mich?',
+      'Hab ich! Aber erzähl mir zuerst: Was magst du an Weihnachten am meisten?',
+      'Was ich an Weihnachten am meisten mag, sind die Lichter, die Musik und die Zeit mit meiner Familie.',
+      'Wie schön! Und was ist dein liebstes Weihnachtsessen?',
+      'Mein liebstes Weihnachtsessen ist Bejgli, eine Mohn- und Nussrolle. Bekomme ich jetzt den Code?',
+      'Mmm, lecker! Unterhalte dich richtig mit mir, dann flüstere ich dir den Code ins Ohr. Frohe Weihnachten!',
+    ],
+  },
 }

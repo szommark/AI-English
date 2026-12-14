@@ -1408,6 +1408,41 @@ export const scenarios: Scenario[] = [
     mouth: { mouthX: 58, mouthY: 49, mouthBoxWidth: 14, mouthBoxHeight: 9 },
     voiceGender: 'female',
   },
+
+  // Christmas 2026 surprise: a short chat in which an elf gives the learner the code for the
+  // secret bells jam (the bell on the top bar). Its tiles carry a bell until 1 January
+  // (src/data/christmasSecret.ts). The sample conversation leaves the code out on purpose, so
+  // it is only told in the live chat. No photo yet: placeholder art, default mouth anchor.
+  {
+    id: 'christmas-secret-surprise',
+    title: 'Christmas secret surprise',
+    titleHu: 'Karácsonyi titkos meglepetés',
+    description:
+      'A Christmas elf at the market is keeping a secret code for you. Have a short, friendly chat about Christmas, and the elf will tell you the code for a secret surprise on this site.',
+    aiRole: "Tinsel, one of Santa's elves",
+    setting: "a little wooden elf hut with a big golden bell at a Christmas market, where Tinsel is waiting for the user",
+    systemPrompt:
+      "You are Tinsel, a cheerful Christmas elf in a little wooden hut with a big golden bell at a Christmas market. You are keeping a secret code for the learner: BELLS-MQT5N. The code opens a secret Christmas surprise on this website: a bell-ringing jam where everyone plays a part of a Christmas song. To use it, the learner clicks the little gold bell at the top of the page and types the code. Speak simple, clear English. Keep every reply short and natural (2-3 sentences). Greet the learner warmly, say you have a secret for them, and ask one simple Christmas question (what they love about Christmas, their favourite Christmas food, how they celebrate at home). After the learner has answered one or two of your questions, give them the code; if they ask for it after answering at least one question, give it straight away. This is not a quiz: any answer is fine, even a short or imperfect one. When you give the code, write it exactly as BELLS-MQT5N, then spell it once slowly: B-E-L-L-S, dash, M-Q-T-5-N. Then tell them to click the little gold bell at the top of the page and type the code there. If they ask again or didn't catch it, repeat and spell it again. Don't invent any other code. When they say goodbye, wish them \"Merry Christmas!\"",
+    rehearsalPhrases: [
+      { en: 'Do you have a secret code for me?', hu: 'Van egy titkos kódod a számomra?' },
+      { en: 'What I love most about Christmas is...', hu: 'A karácsonyban azt szeretem a legjobban, hogy...' },
+      { en: 'My favourite Christmas food is...', hu: 'A kedvenc karácsonyi ételem a...' },
+      { en: 'Could you spell that, please?', hu: 'Betűznéd, kérlek?' },
+      { en: 'Could you say that again more slowly?', hu: 'Elmondanád még egyszer, lassabban?' },
+      { en: 'Thank you, and Merry Christmas!', hu: 'Köszönöm, és boldog karácsonyt!' },
+    ],
+    rehearsalScript: [
+      { speaker: 'Tinsel', line: "Ho ho hello! I'm Tinsel, one of Santa's elves. Are you here for the Christmas secret?", lineHu: 'Hohohó, szia! Tinsel vagyok, a Mikulás egyik manója. A karácsonyi titokért jöttél?' },
+      { speaker: 'You', line: 'Hi Tinsel! Yes, I am. Do you have a secret code for me?', lineHu: 'Szia, Tinsel! Igen. Van egy titkos kódod a számomra?' },
+      { speaker: 'Tinsel', line: 'I do! But first, tell me: what do you love most about Christmas?', lineHu: 'Van bizony! De előbb mondd el: mit szeretsz a legjobban a karácsonyban?' },
+      { speaker: 'You', line: 'What I love most about Christmas is the lights, the music and time with my family.', lineHu: 'A karácsonyban a fényeket, a zenét és a családommal töltött időt szeretem a legjobban.' },
+      { speaker: 'Tinsel', line: "Lovely! And what's your favourite Christmas food?", lineHu: 'De szép! És mi a kedvenc karácsonyi ételed?' },
+      { speaker: 'You', line: 'My favourite Christmas food is bejgli, a poppy seed and walnut roll. Can I have the code now?', lineHu: 'A kedvenc karácsonyi ételem a bejgli, egy mákos és diós tekercs. Megkaphatom most a kódot?' },
+      { speaker: 'Tinsel', line: "Mmm, delicious! Have a real chat with me, and I'll whisper you the code. Merry Christmas!", lineHu: 'Hmm, finom! Beszélgess velem élőben, és a füledbe súgom a kódot. Boldog karácsonyt!' },
+    ],
+    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    voiceGender: 'female',
+  },
 ]
 
 export function getScenario(id: string): Scenario | undefined {

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import type { Feature } from '../data/features'
 import { localizeFeature, useLanguage } from '../lib/i18n'
+import ChristmasSecretBell from './Bells/ChristmasSecretBell'
 
 export const featureIcons: Record<string, LucideIcon> = {
   Plane,
@@ -98,11 +99,14 @@ export default function FeatureTile({
   feature,
   onClick,
   badge,
+  bell,
 }: {
   feature: Feature
   onClick?: (e: React.MouseEvent) => void
   /** Short status text in the top-right corner, e.g. "5 due". */
   badge?: string
+  /** The Christmas secret bell in the top-right corner. */
+  bell?: boolean
 }) {
   const { lang } = useLanguage()
   if (feature.locked) return <LockedTile feature={feature} />
@@ -121,8 +125,13 @@ export default function FeatureTile({
           <span className="inline-flex h-11 w-11 items-center justify-center border border-[var(--club-gold)] bg-[var(--club-cream)] text-[var(--club-green)] transition-colors group-hover:bg-[var(--club-green)] group-hover:text-[var(--club-gold-light)]">
             {Icon && <Icon className="h-6 w-6" />}
           </span>
-          {badge && (
-            <span className="bg-[var(--club-gold)] px-2.5 py-0.5 text-xs font-semibold text-[var(--club-green)]">{badge}</span>
+          {(badge || bell) && (
+            <div className="flex items-center gap-2">
+              {badge && (
+                <span className="bg-[var(--club-gold)] px-2.5 py-0.5 text-xs font-semibold text-[var(--club-green)]">{badge}</span>
+              )}
+              {bell && <ChristmasSecretBell />}
+            </div>
           )}
         </div>
 
