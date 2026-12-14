@@ -161,4 +161,5 @@ export const scenarioDe: Record<string, string> = {
   'christmas-market-mulled-wine': 'Glühwein auf dem Weihnachtsmarkt',
   'christmas-market-handmade-gift': 'Ein handgemachtes Geschenk auf dem Weihnachtsmarkt kaufen',
   'christmas-market-local-chat': 'Plaudern mit einer Einheimischen auf dem Weihnachtsmarkt',
+  'christmas-secret-surprise': 'Die geheime Weihnachtsüberraschung',
 }

@@ -5,6 +5,7 @@ import { useAuthPrompt } from './AppLayout'
 import { useAuth } from '../lib/AuthContext'
 import { useLanguage } from '../lib/i18n'
 import { fetchVocabOverview } from '../lib/vocabPracticeApi'
+import { christmasSecretOn, christmasSecretPath } from '../data/christmasSecret'
 
 /**
  * A grid of feature tiles (the home page and each group page). Signed-out visitors are asked
@@ -43,6 +44,7 @@ export default function FeatureTileGrid({ ids }: { ids: string[] }) {
 
   // The badge shows on the Vocabulary tile and on the group tile that holds it.
   const vocabBadgeIds = ['vocabulary', getParentGroup('vocabulary')?.id]
+  const bellIds = christmasSecretOn() ? christmasSecretPath.featureIds : []
   const tiles = ids.map(getFeature).filter((f): f is Feature => !!f)
 
   return (
@@ -53,6 +55,7 @@ export default function FeatureTileGrid({ ids }: { ids: string[] }) {
           feature={f}
           onClick={handleTileClickFor(f)}
           badge={vocabBadgeIds.includes(f.id) && vocabToPractise > 0 ? t('vcDueBadge', { n: vocabToPractise }) : undefined}
+          bell={bellIds.includes(f.id)}
         />
       ))}
     </div>
