@@ -39,6 +39,7 @@ import childcare from './childcare.jpg'
 import christmasMarketMulledWine from './christmas-market-mulled-wine.jpg'
 import christmasMarketHandmadeGift from './christmas-market-handmade-gift.jpg'
 import christmasMarketLocalChat from './christmas-market-local-chat.jpg'
+import christmasSecretSurprise from './christmas-secret-surprise.jpg'
 
 export const scenarioPhotos: Record<string, string> = {
   'hotel-checkin': hotelCheckin,
@@ -91,4 +92,5 @@ export const scenarioPhotos: Record<string, string> = {
   'christmas-market-mulled-wine': christmasMarketMulledWine,
   'christmas-market-handmade-gift': christmasMarketHandmadeGift,
   'christmas-market-local-chat': christmasMarketLocalChat,
+  'christmas-secret-surprise': christmasSecretSurprise,
 }

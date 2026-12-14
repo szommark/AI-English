@@ -1412,7 +1412,7 @@ export const scenarios: Scenario[] = [
   // Christmas 2026 surprise: a short chat in which an elf gives the learner the code for the
   // secret bells jam (the bell on the top bar). Its tiles carry a bell until 1 January
   // (src/data/christmasSecret.ts). The sample conversation leaves the code out on purpose, so
-  // it is only told in the live chat. No photo yet: placeholder art, default mouth anchor.
+  // it is only told in the live chat. Photo generated with Pollinations (logo strip trimmed).
   {
     id: 'christmas-secret-surprise',
     title: 'Christmas secret surprise',
@@ -1440,7 +1440,8 @@ export const scenarios: Scenario[] = [
       { speaker: 'You', line: 'My favourite Christmas food is bejgli, a poppy seed and walnut roll. Can I have the code now?', lineHu: 'A kedvenc karácsonyi ételem a bejgli, egy mákos és diós tekercs. Megkaphatom most a kódot?' },
       { speaker: 'Tinsel', line: "Mmm, delicious! Have a real chat with me, and I'll whisper you the code. Merry Christmas!", lineHu: 'Hmm, finom! Beszélgess velem élőben, és a füledbe súgom a kódot. Boldog karácsonyt!' },
     ],
-    mouth: { mouthX: 50, mouthY: 30, mouthBoxWidth: 16, mouthBoxHeight: 12 },
+    // Estimated against the generated photo; refine at /dev/mouth-calibrator if it looks off.
+    mouth: { mouthX: 63, mouthY: 51, mouthBoxWidth: 12, mouthBoxHeight: 8 },
     voiceGender: 'female',
   },
 ]
