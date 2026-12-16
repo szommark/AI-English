@@ -13,6 +13,7 @@ import {
 } from '../lib/grammarCoachApi'
 import { awardClientXp } from '../lib/gamificationApi'
 import { logPracticeFinish, logPracticeStart } from '../lib/practiceLog'
+import { addMark, fetchGrammarMarks, type GrammarMarks } from '../lib/grammarMarks'
 import { useSegmentPlayer } from '../hooks/useSegmentPlayer'
 import type { BoardFont, BoardTheme } from '../components/GrammarCoach/boardTheme'
 import GrammarRail from '../components/GrammarCoach/GrammarRail'
@@ -126,7 +127,21 @@ export default function GrammarCoachPage() {
   const pendingAutoPlayRef = useRef(false)
   /** The practice-log start of the written practice in progress (progress pages). */
   const writtenLogRef = useRef<Promise<string | null> | null>(null)
+  /** The practice-log start of the speaking attempt in progress. */
+  const speakingLogRef = useRef<Promise<string | null> | null>(null)
   const boardRef = useRef<HTMLDivElement>(null)
+  // The lesson list's ticks and stars: loaded once, then updated as the learner finishes things.
+  const [marks, setMarks] = useState<GrammarMarks>({})
+  useEffect(() => {
+    let live = true
+    fetchGrammarMarks().then((loaded) => {
+      // Anything finished while loading is already in the log, so the loaded marks include it.
+      if (live) setMarks(loaded)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
 
   // On a phone the rail sits above the board, so bring a deep-linked lesson into view.
   useEffect(() => {
@@ -224,6 +239,19 @@ export default function GrammarCoachPage() {
     awardClientXp({ activityType: 'grammar-coach.exercise', itemRef: `${selected.item.id}/written`, performanceScore: score })
     logPracticeFinish(writtenLogRef.current, score)
     writtenLogRef.current = null
+    setMarks((m) => addMark(m, { kind: 'grammar_written', item_ref: selected.item.id, score: Math.round(score * 100) }))
+  }
+
+  function handleSpeakingStart() {
+    if (!selected) return
+    speakingLogRef.current = logPracticeStart({ kind: 'grammar_speaking', variant: null, itemRef: selected.item.id, wordCount: null, list: null })
+  }
+
+  function handleSpeakingComplete(score: number) {
+    if (!selected) return
+    logPracticeFinish(speakingLogRef.current, score)
+    speakingLogRef.current = null
+    setMarks((m) => addMark(m, { kind: 'grammar_speaking', item_ref: selected.item.id, score: Math.round(score * 100) }))
   }
 
   useEffect(() => {
@@ -239,6 +267,11 @@ export default function GrammarCoachPage() {
   useEffect(() => {
     if (player.isFinished && lesson && selected) {
       awardClientXp({ activityType: 'grammar-coach.exercise', itemRef: selected.item.id, performanceScore: null })
+      // The tick in the lesson list; one row is enough, later viewings add nothing.
+      if (!marks[selected.item.id]?.watched) {
+        logPracticeFinish(logPracticeStart({ kind: 'grammar_lesson', variant: null, itemRef: selected.item.id, wordCount: null, list: null }))
+        setMarks((m) => addMark(m, { kind: 'grammar_lesson', item_ref: selected.item.id, score: null }))
+      }
     }
     // Only the moment the lesson finishes should award.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -310,7 +343,7 @@ export default function GrammarCoachPage() {
         <TenseGame />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-          <GrammarRail selectedItemId={selected?.item.id ?? null} onSelectItem={handleSelectItem} />
+          <GrammarRail selectedItemId={selected?.item.id ?? null} onSelectItem={handleSelectItem} marks={marks} />
 
           <div ref={boardRef} className="space-y-4 min-w-0 scroll-mt-20">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -400,6 +433,8 @@ export default function GrammarCoachPage() {
                 onPrepareExercises={handlePrepareExercises}
                 onWrittenStart={handleWrittenStart}
                 onWrittenComplete={handleWrittenComplete}
+                onSpeakingStart={handleSpeakingStart}
+                onSpeakingComplete={handleSpeakingComplete}
                 flagSource={`Grammar Coach · ${selected.item.id} (${selected.level}, lang ${lang}, explain ${explain})`}
               />
             )}

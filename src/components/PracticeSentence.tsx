@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition'
+import { matchWords } from '../lib/wordMatch'
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis'
 import { getScenarioCached } from '../lib/scenarioResolver'
 import type { VoiceGender } from '../lib/types'
@@ -12,8 +14,11 @@ export default function PracticeSentence({
   scenarioId,
   voiceGender,
   speakerLabel,
+  onResult,
 }: {
   en: string
+  /** After each recording: the share of the sentence's words heard right (0–1), as WordMatchFeedback shows it. */
+  onResult?: (share: number) => void
   /** Translation into the UI language; omitted (e.g. for English) when there is none to show. */
   gloss?: string
   scenarioId?: string
@@ -23,6 +28,22 @@ export default function PracticeSentence({
   const { t } = useLanguage()
   const synth = useSpeechSynthesis(voiceGender ?? (scenarioId ? getScenarioCached(scenarioId)?.voiceGender : undefined))
   const recognition = useSpeechRecognition()
+
+  // Reports once per recording, when listening stops with something heard.
+  const onResultRef = useRef(onResult)
+  onResultRef.current = onResult
+  const wasListeningRef = useRef(false)
+  useEffect(() => {
+    if (recognition.listening) {
+      wasListeningRef.current = true
+      return
+    }
+    if (!wasListeningRef.current) return
+    wasListeningRef.current = false
+    if (!recognition.transcript) return
+    const words = matchWords(en, recognition.transcript)
+    if (words.length > 0) onResultRef.current?.(words.filter((w) => w.matched).length / words.length)
+  }, [recognition.listening, recognition.transcript, en])
 
   const handleMicClick = () => {
     if (!recognition.supported) return

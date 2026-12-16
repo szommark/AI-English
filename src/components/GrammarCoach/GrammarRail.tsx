@@ -1,21 +1,63 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronRight, Search, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Search, X } from 'lucide-react'
 import { getGrammarItem, grammarCurriculum, type CefrLevel, type GrammarItem } from '../../data/grammarCurriculum'
 import { highlightMatches, normalizeSearchText, searchGrammar } from '../../lib/grammarSearch'
 import { useLanguage } from '../../lib/i18n'
+import { MARK_SLOTS, type GrammarMarks, type LessonMarks } from '../../lib/grammarMarks'
+import { EmptySlot, MedalIcon } from './MedalIcon'
 
-// Purely illustrative for now — Progress tracking hasn't shipped yet (no grammar_progress
-// table), so these dots are a stable-but-fake spread across items, not real learner data.
-function illustrativeStatus(itemId: string): 'new' | 'in-progress' | 'mastered' {
-  let hash = 0
-  for (let i = 0; i < itemId.length; i++) hash = (hash * 31 + itemId.charCodeAt(i)) >>> 0
-  return (['new', 'in-progress', 'mastered'] as const)[hash % 3]
+/** Three medal slots for one practice mode: the best attempts first, then empty stars. */
+function MedalSlots({ scores, label }: { scores: number[]; label: (score: number) => string }) {
+  return (
+    <span className="inline-flex items-center gap-px">
+      {Array.from({ length: MARK_SLOTS }, (_, i) =>
+        i < scores.length ? <MedalIcon key={i} score={scores[i]} title={label(scores[i])} /> : <EmptySlot key={i} />,
+      )}
+    </span>
+  )
 }
 
-const statusDotClasses: Record<ReturnType<typeof illustrativeStatus>, string> = {
-  new: 'bg-slate-300',
-  'in-progress': 'bg-amber-400',
-  mastered: 'bg-emerald-500',
+/** A lesson's marks: ✓ when watched to the end, then speaking / written medals. */
+function LessonMarkLine({ marks }: { marks: LessonMarks }) {
+  const { t } = useLanguage()
+  return (
+    <span className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-300">
+      {marks.watched ? (
+        <span title={t('markWatched')} aria-label={t('markWatched')} role="img" className="inline-flex">
+          <Check aria-hidden strokeWidth={3} className="h-3.5 w-3.5 text-emerald-600" />
+        </span>
+      ) : (
+        <span className="inline-block w-3.5" />
+      )}
+      <MedalSlots scores={marks.speaking} label={(score) => t('markSpeaking', { score })} />
+      <span aria-hidden>/</span>
+      <MedalSlots scores={marks.written} label={(score) => t('markWritten', { score })} />
+    </span>
+  )
+}
+
+/** What the marks mean, under the list. */
+function MarkLegend() {
+  const { t } = useLanguage()
+  return (
+    <div className="space-y-1 border-t border-slate-100 px-4 py-3 text-[11px] text-slate-500">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="inline-flex items-center gap-1">
+          <Check aria-hidden strokeWidth={3} className="h-3.5 w-3.5 text-emerald-600" />
+          {t('markWatched')}
+        </span>
+        <span>{t('markModes')}</span>
+      </p>
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {[95, 80, 60, 30].map((score) => (
+          <span key={score} className="inline-flex items-center gap-1">
+            <MedalIcon score={score} />
+            {score >= 90 ? '90%+' : score >= 75 ? '75%+' : score >= 50 ? '50%+' : t('markBelow50')}
+          </span>
+        ))}
+      </p>
+    </div>
+  )
 }
 
 function Highlighted({ text, query }: { text: string; query: string }) {
@@ -37,9 +79,12 @@ function Highlighted({ text, query }: { text: string; query: string }) {
 export default function GrammarRail({
   selectedItemId,
   onSelectItem,
+  marks = {},
 }: {
   selectedItemId: string | null
   onSelectItem: (level: CefrLevel, item: GrammarItem) => void
+  /** The learner's ticks and medals per lesson id (src/lib/grammarMarks.ts). */
+  marks?: GrammarMarks
 }) {
   const { t } = useLanguage()
   // Opens on the level of an already-selected item (a deep-linked lesson), else A1.
@@ -123,7 +168,7 @@ export default function GrammarRail({
               <ul className={`pb-2 overflow-y-auto ${isSearching ? '' : 'max-h-96'}`}>
                 {group.items.map((item) => {
                   const isSelected = item.id === selectedItemId
-                  const status = illustrativeStatus(item.id)
+                  const itemMarks = marks[item.id]
                   // Surface the Hungarian title when that's where the query matched.
                   const showHu =
                     isSearching &&
@@ -133,7 +178,7 @@ export default function GrammarRail({
                     <li key={item.id}>
                       <button
                         onClick={() => onSelectItem(group.level, item)}
-                        className={`w-full flex items-center gap-2 px-4 py-2 text-left text-sm transition ${
+                        className={`w-full flex items-start gap-2 px-4 py-2 text-left text-sm transition ${
                           isSelected ? 'bg-amber-50 text-amber-800 font-medium' : 'text-slate-600 hover:bg-slate-50'
                         }`}
                       >
@@ -146,7 +191,9 @@ export default function GrammarRail({
                             {item.review.number}
                           </span>
                         ) : (
-                          <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${statusDotClasses[status]}`} />
+                          <span className="grid h-5 w-5 shrink-0 place-items-center">
+                            <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
+                          </span>
                         )}
                         <span className="min-w-0">
                           <span className="block truncate">{isSearching ? <Highlighted text={item.title} query={query} /> : item.title}</span>
@@ -155,6 +202,7 @@ export default function GrammarRail({
                               <Highlighted text={item.titleHu} query={query} />
                             </span>
                           )}
+                          {itemMarks && <LessonMarkLine marks={itemMarks} />}
                         </span>
                       </button>
                     </li>
@@ -165,6 +213,8 @@ export default function GrammarRail({
           </div>
         )
       })}
+
+      <MarkLegend />
     </nav>
   )
 }

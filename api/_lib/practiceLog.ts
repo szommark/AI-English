@@ -13,11 +13,13 @@ import type {
 // Routed from api/gamification.ts. Nothing here awards XP; that stays with awardXp.
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const KINDS: PracticeKind[] = ['vocab_game', 'grammar_written', 'tense_game']
+const KINDS: PracticeKind[] = ['vocab_game', 'grammar_written', 'tense_game', 'grammar_lesson', 'grammar_speaking']
 const VARIANTS: Record<PracticeKind, string[]> = {
   vocab_game: ['grid', 'crossword'],
   grammar_written: [],
   tense_game: ['round', 'story'],
+  grammar_lesson: [],
+  grammar_speaking: [],
 }
 const MAX_ITEM_REF = 120
 const MAX_WORDS = 500
@@ -32,7 +34,8 @@ export function parseStart(body: Record<string, unknown>): PracticeStartInput {
   if (!KINDS.includes(kind)) throw new BadInput('kind')
   const variant = body.variant ?? null
   if (variant !== null && (typeof variant !== 'string' || !VARIANTS[kind].includes(variant))) throw new BadInput('variant')
-  if (kind !== 'grammar_written' && variant === null) throw new BadInput('variant')
+  // Only the games come in variants.
+  if (VARIANTS[kind].length > 0 && variant === null) throw new BadInput('variant')
   const itemRef = body.itemRef ?? null
   if (itemRef !== null && (typeof itemRef !== 'string' || itemRef.length === 0 || itemRef.length > MAX_ITEM_REF)) throw new BadInput('itemRef')
   const wordCount = body.wordCount ?? null
