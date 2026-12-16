@@ -35,6 +35,8 @@ export default function PracticePanel({
   onPrepareExercises,
   onWrittenStart,
   onWrittenComplete,
+  onSpeakingStart,
+  onSpeakingComplete,
   flagSource,
 }: {
   mode: PracticeMode
@@ -47,6 +49,9 @@ export default function PracticePanel({
   onPrepareExercises: () => void
   onWrittenStart: () => void
   onWrittenComplete: (score: number) => void
+  onSpeakingStart: () => void
+  /** Every practice sentence said once: the average share of words heard right (0–1). */
+  onSpeakingComplete: (score: number) => void
   /** Names the exercise set in item flags (see WrittenPractice). */
   flagSource: string
 }) {
@@ -78,7 +83,13 @@ export default function PracticePanel({
         {/* Both stay mounted so switching tabs keeps the learner's answers. */}
         <div role="tabpanel" hidden={mode !== 'speaking'}>
           {lesson ? (
-            <PracticeCheck practice={lesson.practice} />
+            // Keyed by the sentences, so another lesson starts a fresh attempt.
+            <PracticeCheck
+              key={lesson.practice.map((p) => p.en).join('|')}
+              practice={lesson.practice}
+              onStart={onSpeakingStart}
+              onComplete={onSpeakingComplete}
+            />
           ) : (
             <div className="space-y-3 text-center">
               <p className="text-sm text-slate-500">{t('speakingNeedsLesson')}</p>

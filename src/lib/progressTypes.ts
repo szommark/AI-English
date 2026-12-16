@@ -132,7 +132,8 @@ export interface OwnWordlistItem {
   bestTest: number | null
 }
 
-export type PracticeKind = 'vocab_game' | 'grammar_written' | 'tense_game'
+/** grammar_lesson: a Grammar Coach lesson narrated to the end; grammar_speaking: one speaking practice attempt. */
+export type PracticeKind = 'vocab_game' | 'grammar_written' | 'tense_game' | 'grammar_lesson' | 'grammar_speaking'
 
 /** POST /api/gamification?action=practice-start (api/_lib/practiceLog.ts). */
 export interface PracticeStartInput {

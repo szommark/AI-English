@@ -861,6 +861,21 @@ const messages = {
   writtenProgress: { hu: '{checked}/{total} ellenőrizve · {correct} helyes', en: '{checked}/{total} checked · {correct} correct', de: '{checked}/{total} geprüft · {correct} richtig' },
   writtenDone: { hu: 'Kész! Eredményed: {correct}/{total}', en: 'Done! Your score: {correct}/{total}', de: 'Fertig! Dein Ergebnis: {correct}/{total}' },
   startOver: { hu: 'Újrakezdés', en: 'Start over', de: 'Neu beginnen' },
+  speakingProgress: {
+    hu: '{done}/{total} mondat kimondva — mondd ki mindet egyszer',
+    en: '{done}/{total} sentences said — say each one once',
+    de: '{done}/{total} Sätze gesprochen — sprich jeden einmal',
+  },
+  speakingDone: { hu: 'Kész! Eredményed: {score}%', en: 'Done! Your score: {score}%', de: 'Fertig! Dein Ergebnis: {score}%' },
+  markWatched: { hu: 'Óra megnézve', en: 'Lesson watched', de: 'Lektion angesehen' },
+  markSpeaking: { hu: 'Beszéd: {score}%', en: 'Speaking: {score}%', de: 'Sprechen: {score}%' },
+  markWritten: { hu: 'Írás: {score}%', en: 'Writing: {score}%', de: 'Schreiben: {score}%' },
+  markModes: {
+    hu: 'Csillagok: beszéd / írás, a 3 legjobb próba',
+    en: 'Stars: speaking / writing, best 3 tries',
+    de: 'Sterne: Sprechen / Schreiben, die 3 besten Versuche',
+  },
+  markBelow50: { hu: '50% alatt', en: 'under 50%', de: 'unter 50%' },
   grammarSearchPlaceholder: {
     hu: 'Keresés a nyelvtani témák között…',
     en: 'Search grammar topics…',
