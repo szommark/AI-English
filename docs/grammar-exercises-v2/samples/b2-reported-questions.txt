@@ -1,0 +1,25 @@
+
+=== b2-reported-questions.reply.json
+  1. spot — Válaszd ki a helyes mondatot.
+     [Sarah asked, 'Do you like tea?'] *Sarah asked if I liked tea.*  //  Sarah asked if I do like tea.  //  Sarah asked do if I liked tea.  — Igen/nem kérdésnél az 'if' vagy 'whether' kell, a segédszó nem marad meg.
+     [Mark asked, 'Are you working today?'] *Mark asked if I was working today.*  //  Mark asked if I am working today.  //  Mark asked am if I working today.  — Igen/nem kérdésnél az 'if' vagy 'whether' kell, a segédszó nem marad meg.
+     [Lisa asked, 'Did you call her?'] *Lisa asked if I had called her.*  //  Lisa asked if I did call her.  //  Lisa asked did if I call her.  — Igen/nem kérdésnél az 'if' vagy 'whether' kell, a segédszó nem marad meg.
+     [Tom asked, 'Were you waiting for the bus?'] *Tom asked if I was waiting for the bus.*  //  Tom asked if I were waiting for the bus.  //  Tom asked were if I waiting for the bus.  — Igen/nem kérdésnél az 'if' vagy 'whether' kell, a segédszó nem marad meg.
+     [Emma asked, 'Have you finished the report?'] *Emma asked if I had finished the report.*  //  Emma asked if I have finished the report.  //  Emma asked have if I finished the report.  — Igen/nem kérdésnél az 'if' vagy 'whether' kell, a segédszó nem marad meg.
+     [James asked, 'Will you attend the meeting?'] *James asked if I would attend the meeting.*  //  James asked if I will attend the meeting.  //  James asked will if I attend the meeting.  — Igen/nem kérdésnél az 'if' vagy 'whether' kell, a segédszó nem marad meg.
+     [Mia asked, 'Are you going to travel next month?'] *Mia asked if I was going to travel next month.*  //  Mia asked if I am going to travel next month.  //  Mia asked are if I going to travel next month.  — Igen/nem kérdésnél az 'if' vagy 'whether' kell, a segédszó nem marad meg.
+  2. gap — Írd be a hiányzó szót vagy szavakat.
+     [Anna said, 'Do you like pizza?'] Anna asked if I ___ pizza.  → liked
+     [Ben said, 'Are you reading the book?'] Ben asked if I ___ the book.  → was reading
+     [Clara said, 'Did you see the exhibition?'] Clara asked if I ___ the exhibition.  → had seen
+     [David said, 'Were you sleeping when it rang?'] David asked if I ___ when it rang.  → was sleeping
+     [Eve said, 'Have you ever visited Paris?'] Eve asked if I ___ Paris before.  → had visited
+     [Frank said, 'Will you help me tomorrow?'] Frank asked if I ___ him tomorrow.  → would help
+     [Nora said, 'Can you open the window?'] Nora asked if I ___ the window.  → could open
+  3. rewrite — Írd át a mondatot jelentett kérdés formájába.
+     Grace asked, 'Do you understand the problem?'  → Grace asked if I understood the problem.
+     Harry asked, 'Are they coming to the concert?'  → Harry asked if they were coming to the concert.
+     Irene asked, 'Did you enjoy the movie?'  → Irene asked if I had enjoyed the movie. | Irene asked if I enjoyed the movie.
+     Jack asked, 'Were you planning to move?'  → Jack asked if I was planning to move.
+     Karen asked, 'Have you finished your homework?'  → Karen asked if I had finished my homework.
+     Liam asked, 'Will you join the club?'  → Liam asked if I would join the club.

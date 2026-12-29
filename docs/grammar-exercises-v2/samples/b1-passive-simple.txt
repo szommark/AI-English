@@ -1,0 +1,23 @@
+
+=== b1-passive-simple.reply.json
+  1. choose — Válaszd ki a helyes alakot.
+     The reports ___ every morning by the manager.  {*are written* / is written / were written}  — Jelen egyszerű passzívban a többes számhoz az 'are' segédigét használjuk.
+     The bridge ___ in 1990.  {were built / *was built* / is built}  — Múlt egyszerű passzívban a 'was/were' + múlt idejű főnévi igenév a helyes alak.
+     The meals ___ at 7 pm.  {*are served* / are serving / were served}  — Jelen egyszerű passzív: 'be' + múlt idejű főnévi igenév.
+     The tickets ___ yesterday.  {*were sold* / was sold / are sold}  — Múlt egyszerű passzívban a többes számhoz a 'were' segédigét használjuk.
+     The song ___ by the choir every Sunday.  {*is sung* / are sung / was sung}  — Jelen egyszerű passzívban az 'is' + múlt idejű főnévi igenév a helyes forma.
+     The windows ___ every week.  {was cleaned / were cleaned / *are cleaned*}  — Jelen egyszerű passzívban a többes számhoz az 'are' + past participle a megfelelő alak.
+  2. gap — Írd be a hiányzó szót vagy szavakat.
+     The letters ___ by the assistant every day. (write)  → are written
+     The old bridge ___ during the storm last night. (destroy)  → was destroyed
+     The homework ___ by the teacher before class. (check)  → is checked
+     The cookies ___ yesterday. (bake)  → were baked
+     The rooms ___ every Saturday. (clean)  → are cleaned
+     The song ___ at the concert last week. (sing)  → was sung
+  3. rewrite — Alakítsd át a mondatot passzív szerkezetbe.
+     The chef prepares the soup.  → The soup is prepared by the chef.
+     The company launched the new product last month. (last month)  → The new product was launched by the company last month.
+     The crew painted the wall yesterday.  → The wall was painted by the crew yesterday.
+     My sister writes letters every week.  → Letters are written by my sister every week.
+     The police arrested the suspect.  → The suspect was arrested by the police.
+     The gardener waters the plants each morning.  → The plants are watered by the gardener each morning.

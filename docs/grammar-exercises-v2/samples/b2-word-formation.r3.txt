@@ -1,0 +1,24 @@
+
+=== b2-word-formation.r3.reply.json
+  1. match — Párosítsd a bal oldali szavakat a jobb oldali kifejezésekkel!
+     ACT  →  an active member
+     BUILD  →  rebuilding the old house
+     HAPPY  →  unhappy about the news
+     READ  →  reread the instructions
+     MOVE  →  movement in the crowd
+     CHILD  →  childhood memories
+     SAFE  →  a safety drill
+  2. gap — Töltsd ki a hiányzó szót!
+     Her ___ impressed the judges. ___ (ACT)  → activity
+     The ___ of the river was strong today. ___ (MOVE)  → movement
+     I enjoyed the ___ of that novel. ___ (READ)  → reading
+     The ___ measures prevented accidents. ___ (SAFE)  → safeguard
+     The ___ program helps teenagers. ___ (CHILD)  → childcare
+     She felt ___ after the news. ___ (HAPPY)  → happily
+  3. correct — Javítsd ki a hibás szót!
+     It was an unpossible solution.  [wrong: unpossible] → impossible  — Az 'unpossible' helytelen, a megfelelő előtag az 'im-'.
+     She felt a danger situation.  [wrong: danger] → dangerous  — A 'danger' nem megfelelő melléknév, helyette a 'dangerous' kell.
+     He is a re-usable bottle.  [wrong: re-usable] → reusable  — A 're-usable' helytelen, helyesen egybeírva: 'reusable'.
+     The company launched a new ecofriendly product.  [wrong: ecofriendly] → eco-friendly  — Az 'ecofriendly' szókapcsolatot kötőjellel kell írni: 'eco-friendly'.
+     They live in a highschool building.  [wrong: highschool] → high school  — A 'highschool' helytelen, helyesen két szó: 'high school'.
+     She bought a waterproof coat for the rain.  [wrong: waterproof] → water-resistant  — A 'waterproof' nem megfelelő ebben a kontextusban, a helyes szó a 'water-resistant'.

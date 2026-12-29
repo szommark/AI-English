@@ -1,15 +1,48 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import type { GrammarExerciseSet } from '../../lib/types'
+import type { GrammarExerciseSection, GrammarExerciseSet } from '../../lib/types'
+import { boxWord } from '../../lib/grammarExercises'
 import { useLanguage } from '../../lib/i18n'
-import { FormItem, OrderItem, TransformItem, type ItemResult } from './WrittenExercises'
+import {
+  ChoiceItem,
+  CorrectItem,
+  GapItem,
+  KeywordItem,
+  MatchExercise,
+  OrderItem,
+  RespondItem,
+  RewriteItem,
+  type ItemResult,
+} from './WrittenExercises'
 
-type Section = 'order' | 'form' | 'transform'
+const emptyResults = (set: GrammarExerciseSet): ItemResult[][] => set.sections.map((s) => s.items.map(() => null))
 
-function emptyResults(set: GrammarExerciseSet): Record<Section, ItemResult[]> {
-  return {
-    order: set.order.map(() => null),
-    form: set.form.map(() => null),
-    transform: set.transform.map(() => null),
+const KIND_TEXT = {
+  match: ['matchTitle', 'matchInstruction'],
+  choose: ['chooseTitle', 'chooseInstruction'],
+  spot: ['spotTitle', 'spotInstruction'],
+  order: ['orderTitle', 'orderInstruction'],
+  rewrite: ['transformTitle', 'rewriteInstruction'],
+  respond: ['respondTitle', 'respondInstruction'],
+  keyword: ['keywordTitle', 'keywordInstruction'],
+  correct: ['correctTitle', 'correctInstruction'],
+} as const
+
+const GAP_INSTRUCTION = {
+  cue: 'gapCueInstruction',
+  context: 'gapContextInstruction',
+  box: 'gapBoxInstruction',
+  open: 'gapOpenInstruction',
+} as const
+
+/** The section's title and what to do in it. */
+function useSectionText() {
+  const { t } = useLanguage()
+  return (section: GrammarExerciseSection): { title: string; instruction: string } => {
+    if (section.kind === 'gap') return { title: t('formTitle'), instruction: t(GAP_INSTRUCTION[section.mode]) }
+    const [title, instruction] = KIND_TEXT[section.kind]
+    if (section.kind === 'rewrite' && section.instruction) return { title: t(title), instruction: section.instruction }
+    if (section.kind === 'order' && section.items.some((i) => i.extra)) return { title: t(title), instruction: t('orderInstructionExtra') }
+    return { title: t(title), instruction: t(instruction) }
   }
 }
 
@@ -22,15 +55,69 @@ function SectionBlock({ number, title, instruction, children }: { number: number
         </h3>
         <p className="text-sm text-slate-500">{instruction}</p>
       </div>
-      <ol className="space-y-4">{children}</ol>
+      {children}
     </section>
   )
 }
 
+/** The word box of a gap fill: every item's answer and one extra word, in alphabetical order. */
+function WordBox({ section }: { section: Extract<GrammarExerciseSection, { kind: 'gap' }> }) {
+  const words = [...section.items.map((i) => boxWord(i.sentence, i.answers[0])), ...(section.extra ? [section.extra] : [])]
+  return (
+    <ul className="ml-8 flex flex-wrap gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-white/70 px-3 py-2 text-sm font-medium text-slate-700">
+      {words
+        .sort((a, b) => a.localeCompare(b, 'en'))
+        .map((word) => (
+          <li key={word}>{word}</li>
+        ))}
+    </ul>
+  )
+}
+
+/** A section's items, each with its result and its own check. */
+function SectionItems({
+  section,
+  results,
+  onCheck,
+  flagPanel,
+}: {
+  section: GrammarExerciseSection
+  results: ItemResult[]
+  onCheck: (index: number, correct: boolean) => void
+  flagPanel: string
+}) {
+  const props = (i: number) => ({ number: i + 1, result: results[i], onCheck: (correct: boolean) => onCheck(i, correct), flagPanel })
+  switch (section.kind) {
+    case 'match':
+      return <MatchExercise items={section.items} results={results} onCheck={(all) => all.forEach((correct, i) => onCheck(i, correct))} flagPanel={flagPanel} />
+    case 'choose':
+      return <ol className="space-y-4">{section.items.map((item, i) => <ChoiceItem key={i} item={item} {...props(i)} />)}</ol>
+    case 'spot':
+      return <ol className="space-y-4">{section.items.map((item, i) => <ChoiceItem key={i} item={item} {...props(i)} />)}</ol>
+    case 'gap':
+      return (
+        <>
+          {section.mode === 'box' && <WordBox section={section} />}
+          <ol className="space-y-4">{section.items.map((item, i) => <GapItem key={i} item={item} {...props(i)} />)}</ol>
+        </>
+      )
+    case 'order':
+      return <ol className="space-y-4">{section.items.map((item, i) => <OrderItem key={i} item={item} {...props(i)} />)}</ol>
+    case 'rewrite':
+      return <ol className="space-y-4">{section.items.map((item, i) => <RewriteItem key={i} item={item} {...props(i)} />)}</ol>
+    case 'respond':
+      return <ol className="space-y-4">{section.items.map((item, i) => <RespondItem key={i} item={item} {...props(i)} />)}</ol>
+    case 'keyword':
+      return <ol className="space-y-4">{section.items.map((item, i) => <KeywordItem key={i} item={item} {...props(i)} />)}</ol>
+    case 'correct':
+      return <ol className="space-y-4">{section.items.map((item, i) => <CorrectItem key={i} item={item} {...props(i)} />)}</ol>
+  }
+}
+
 /**
- * The three written exercise types for one grammar point. Each item is checked on its own;
- * the first check (of each round) calls onStart, and once all are checked, onComplete gets
- * the share answered correctly (0–1).
+ * The three sections of one grammar point's written practice. Items are checked one by one (a
+ * matching section all at once); the first check of each round calls onStart, and once all
+ * are checked, onComplete gets the share answered correctly (0–1).
  */
 export default function WrittenPractice({
   set,
@@ -45,11 +132,12 @@ export default function WrittenPractice({
   flagSource: string
 }) {
   const { t } = useLanguage()
+  const sectionText = useSectionText()
   const [results, setResults] = useState(() => emptyResults(set))
   // Bumped by "Start over" to remount the items with fresh inputs and reshuffled tiles.
   const [round, setRound] = useState(0)
 
-  const all = [...results.order, ...results.form, ...results.transform]
+  const all = results.flat()
   const checkedCount = all.filter((r) => r !== null).length
   const correctCount = all.filter((r) => r === true).length
   const isDone = checkedCount === all.length
@@ -67,8 +155,8 @@ export default function WrittenPractice({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDone])
 
-  const record = (section: Section, index: number) => (correct: boolean) =>
-    setResults((r) => ({ ...r, [section]: r[section].map((v, i) => (i === index ? correct : v)) }))
+  const record = (section: number) => (index: number, correct: boolean) =>
+    setResults((r) => r.map((items, s) => (s === section ? items.map((v, i) => (i === index ? correct : v)) : items)))
 
   const startOver = () => {
     setResults(emptyResults(set))
@@ -77,35 +165,11 @@ export default function WrittenPractice({
 
   return (
     <div key={round} className="space-y-6">
-      <SectionBlock number={1} title={t('orderTitle')} instruction={t('orderInstruction')}>
-        {set.order.map((item, i) => (
-          <OrderItem key={i} number={i + 1} item={item} result={results.order[i]} onCheck={record('order', i)} flagPanel={`${flagSource} · Word order`} />
-        ))}
-      </SectionBlock>
-
-      <SectionBlock
-        number={2}
-        title={t('formTitle')}
-        // Reported speech items hide the cue (see FormItem), so a generated "verb in brackets" instruction would mislead.
-        instruction={set.form.some((item) => item.quote) ? t('formInstructionReported') : set.formInstruction}
-      >
-        {set.form.map((item, i) => (
-          <FormItem key={i} number={i + 1} item={item} result={results.form[i]} onCheck={record('form', i)} flagPanel={`${flagSource} · Form`} />
-        ))}
-      </SectionBlock>
-
-      <SectionBlock number={3} title={t('transformTitle')} instruction={set.transformInstruction}>
-        {set.transform.map((item, i) => (
-          <TransformItem
-            key={i}
-            number={i + 1}
-            item={item}
-            result={results.transform[i]}
-            onCheck={record('transform', i)}
-            flagPanel={`${flagSource} · Transform`}
-          />
-        ))}
-      </SectionBlock>
+      {set.sections.map((section, s) => (
+        <SectionBlock key={s} number={s + 1} {...sectionText(section)}>
+          <SectionItems section={section} results={results[s]} onCheck={record(s)} flagPanel={`${flagSource} · ${section.kind}`} />
+        </SectionBlock>
+      ))}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
         <p className={`text-sm ${isDone ? 'font-semibold text-amber-700' : 'text-slate-500'}`}>

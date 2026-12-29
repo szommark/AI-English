@@ -2,7 +2,6 @@ import type {
   ChatMessage,
   ExplainLanguage,
   FeedbackResult,
-  GrammarExerciseSet,
   GrammarLesson,
   GrammarSegment,
   GrammarWidget,
@@ -30,7 +29,6 @@ import {
   type VocabKind,
   type VocabPos,
 } from '../../src/lib/vocab.js'
-import { bareCue, cueGivesAnswer, doublesAtGap, EXERCISES_PER_TYPE, finalPunctuation, GAP, isClauseGap, isDeicticGap, normalizeAnswer, repeatsOwner, sameWords, sentenceTiles } from '../../src/lib/grammarExercises.js'
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
 const RETRY_DELAYS_MS = [1000, 2000, 4000]
@@ -362,153 +360,6 @@ export function parseGrammarLessonJson(
   }
 
   return parsed as GrammarLesson
-}
-
-/** "A / B" written as one answer: each version on its own. */
-function splitVersions(text: string): string[] {
-  return text.split(/\s+\/\s+/).map((v) => v.trim()).filter(Boolean)
-}
-
-/** Non-empty, trimmed strings of an answers array, "A / B" entries split; throws when none are left. */
-function answerList(value: unknown, what: string): string[] {
-  const answers = Array.isArray(value) ? value.filter(isNonEmptyString).flatMap(splitVersions) : []
-  if (answers.length === 0) throw new Error(`Grammar ${what} has no answers`)
-  return answers
-}
-
-/**
- * The first EXERCISES_PER_TYPE items of a section that pass `build`, in order. The prompt asks
- * for spares, so one broken item is dropped instead of failing the whole set; throws (with the
- * first item's error) when too few are left.
- */
-function validItems<T>(value: unknown, section: string, build: (item: Record<string, unknown>) => T): T[] {
-  const kept: T[] = []
-  let firstError: unknown = null
-  for (const item of Array.isArray(value) ? value : []) {
-    if (kept.length === EXERCISES_PER_TYPE) break
-    try {
-      if (typeof item !== 'object' || item === null) throw new Error(`Grammar "${section}" item is not an object`)
-      kept.push(build(item as Record<string, unknown>))
-    } catch (err) {
-      if (firstError === null) firstError = err
-    }
-  }
-  if (kept.length < EXERCISES_PER_TYPE) {
-    throw firstError ?? new Error(`Grammar exercises need ${EXERCISES_PER_TYPE} "${section}" items`)
-  }
-  return kept
-}
-
-const REPORTING_VERB = String.raw`(said|says|told|tells|asked|asks|wanted to know|wondered|reminded|warned|advised)`
-
-/**
- * A reported answer that starts with a pronoun where the source names the speaker ("He said…"
- * for "Mike said, '…'") gets the named version first — the one shown and the one a learner
- * writes — while the pronoun version stays accepted.
- */
-function speakerFirst(source: string, answers: string[]): string[] {
-  const speaker = source.match(new RegExp(`^(.+?)\\s+${REPORTING_VERB}\\b`, 'i'))?.[1]
-  if (!speaker || /^(i|you|he|she|it|we|they)$/i.test(speaker)) return answers
-  const named = answers.flatMap((a) => {
-    const m = a.match(new RegExp(`^(he|she|they)\\s+(?=${REPORTING_VERB}\\b)`, 'i'))
-    return m ? [speaker + ' ' + a.slice(m[0].length)] : []
-  })
-  return [...new Set([...named, ...answers])]
-}
-
-/**
- * Strict parse+validate for buildGrammarExercisesPrompt's reply, rebuilt field by field so
- * nothing unexpected reaches the cache. An item that couldn't be played as an exercise is
- * dropped (the prompt asks for a spare per section); the set fails only when a section has
- * too few good items (api/grammar-lesson.ts then tries again). Word-order alternatives that
- * don't use exactly the answer's words are dropped rather than failing the item.
- *
- * `reported` (a reported speech lesson): every order and form item must show the direct
- * speech it reports ("quote", in quotation marks, never the gapped sentence), a form gap
- * holds only a few words (never a whole clause), transform items get no bracket hint and
- * name the speaker as the source does, and a reported question ends with a full stop.
- */
-export function parseGrammarExercisesJson(raw: string, options: { reported?: boolean } = {}): GrammarExerciseSet {
-  const reported = !!options.reported
-  const quoteOf = (item: Record<string, unknown>, section: string): { quote?: string } => {
-    if (!reported) return {}
-    if (!isNonEmptyString(item.quote)) throw new Error(`Grammar ${section} item does not show the direct speech it reports`)
-    const quote = item.quote.trim()
-    if (!/['"‘’“”]/.test(quote) || /_{2,}/.test(quote)) throw new Error(`Grammar ${section} quote is not the direct speech`)
-    return { quote }
-  }
-  // A reported question is a statement: "She asked if I was coming." — never "…coming?".
-  const reportedEnd = (text: string) => (reported ? text.replace(/\?\s*$/, '.') : text)
-  const cleaned = raw.trim().replace(/^```(json)?/i, '').replace(/```$/, '').trim()
-  const parsed = JSON.parse(cleaned)
-  if (typeof parsed !== 'object' || parsed === null) throw new Error('Grammar exercises JSON is not an object')
-  if (!isNonEmptyString(parsed.formInstruction) || !isNonEmptyString(parsed.transformInstruction)) {
-    throw new Error('Grammar exercises are missing an instruction')
-  }
-
-  const order = validItems(parsed.order, 'order', (item) => {
-    if (!isNonEmptyString(item.answer) || !isNonEmptyString(item.extra)) throw new Error('Grammar order item is missing answer/extra')
-    // "…had finished the report / …finished the report." mixed two sentences into one set of
-    // tiles: keep the first version (with the sentence's final mark) as the sentence to build.
-    const versions = splitVersions(item.answer)
-    const last = versions[versions.length - 1]
-    const first = versions[0].replace(/[.!?]+$/, '') + finalPunctuation(last)
-    const answer = reportedEnd(versions.length > 1 ? first : item.answer.trim())
-    const extra = item.extra.trim()
-    const tiles = sentenceTiles(answer)
-    if (tiles.length < 3 || /\s/.test(extra)) throw new Error('Grammar order item has too few words or a multi-word extra')
-    // An extra that is also one of the sentence's words would make two tile choices right.
-    if (tiles.some((t) => t.toLowerCase() === extra.toLowerCase())) throw new Error('Grammar order extra word is in the sentence')
-    const alternatives = Array.isArray(item.alternatives)
-      ? item.alternatives.filter(isNonEmptyString).map((a) => reportedEnd(a.trim())).filter((a) => sameWords(a, answer))
-      : []
-    return { ...quoteOf(item, 'order'), answer, extra, ...(alternatives.length ? { alternatives } : {}) }
-  })
-
-  const form = validItems(parsed.form, 'form', (item) => {
-    if (!isNonEmptyString(item.sentence) || !isNonEmptyString(item.cue)) throw new Error('Grammar form item is missing sentence/cue')
-    const sentence = reportedEnd(item.sentence.trim().replace(/_{2,}/g, GAP))
-    if (sentence.split(GAP).length !== 2) throw new Error('Grammar form item needs exactly one gap')
-    // An answer that repeats the word after the gap ("weren't" before "not") reads wrong once filled in.
-    const answers = answerList(item.answers, 'form item').filter((a) => !doublesAtGap(sentence, a))
-    if (answers.length === 0) throw new Error('Grammar form item answers repeat the word after the gap')
-    // "He said that ___ ." with "he was tired" can't be worked out: gap the verb, not the clause.
-    if (reported && answers.some(isClauseGap)) {
-      throw new Error('Grammar reported speech gap holds a whole clause')
-    }
-    // "They said that they lived ___. (here)" → "there": only true if reported somewhere else.
-    if (reported && answers.some(isDeicticGap)) {
-      throw new Error('Grammar reported speech gap holds a time or place word')
-    }
-    const cue = bareCue(item.cue)
-    // "Liam said that he ___ swim. (can)" with only "can" accepted teaches no backshift.
-    if (reported && answers.every((a) => normalizeAnswer(a) === normalizeAnswer(cue))) {
-      throw new Error('Grammar reported speech gap answer is the unchanged cue')
-    }
-    // "He is reading ___ book. (his)": the bracket is the solution.
-    if (cueGivesAnswer(sentence, cue, answers)) throw new Error('Grammar form cue is the answer itself')
-    return { ...quoteOf(item, 'form'), sentence, cue, answers }
-  })
-
-  const transform = validItems(parsed.transform, 'transform', (item) => {
-    if (!isNonEmptyString(item.source)) throw new Error('Grammar transform item is missing its source sentence')
-    const source = item.source.trim()
-    // Reported speech sources carry their own reporting verb and listener; a hint only confuses.
-    const cue = !reported && isNonEmptyString(item.cue) ? bareCue(item.cue) || undefined : undefined
-    // "My book is mine." names the owner twice: drop it, and the item if nothing natural is left.
-    const listed = answerList(item.answers, 'transform item').map(reportedEnd).filter((a) => !repeatsOwner(a))
-    if (listed.length === 0) throw new Error('Grammar transform answers name the same owner twice')
-    const answers = reported ? speakerFirst(source, listed) : listed
-    return { source, ...(cue ? { cue } : {}), answers }
-  })
-
-  return {
-    formInstruction: parsed.formInstruction.trim(),
-    transformInstruction: parsed.transformInstruction.trim(),
-    order,
-    form,
-    transform,
-  }
 }
 
 /**
