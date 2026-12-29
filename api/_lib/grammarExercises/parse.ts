@@ -41,7 +41,7 @@ import {
   whetherVariant,
   wordIndex,
 } from '../../../src/lib/grammarExercises.js'
-import { forbiddenForm, MAX_WORDS, type Plan, type Stage } from './plan.js'
+import { beforePossessives, forbiddenForm, MAX_WORDS, type Plan, type Stage } from './plan.js'
 
 /** Sentences may run this many words over the prompt's limit before they count as too long. */
 const LENGTH_SLACK = 4
@@ -152,13 +152,36 @@ export function buildItem(stage: Stage, raw: Raw, lesson: LessonContext): Exerci
     if (DOUBLE_VERB.test(t)) fail('two finite verbs in a question')
     if (BROKEN_CHAIN.test(t)) fail('two auxiliaries that can\'t stand together')
     if (NO_ENDING.test(t)) fail('verb without its ending after he / she / it')
+    if (/\b(already|yet|just|ever|never|still|always|also)\b.*\b\1\b/i.test(t)) fail('the same adverb twice')
+    if (beforePossessives(lesson.item, lesson.level) && /\b(my|your|his|her|its|our|their)\b/i.test(t)) fail('possessives are not learnt yet')
     const doubled = t.match(/\b([a-z']+)\s+\1\b/i)
     if (doubled && !['had', 'that', 'very', 'so', 'bye'].includes(doubled[1].toLowerCase())) fail(`doubled word "${doubled[1]}"`)
     const early = forbiddenForm(t, lesson.item, lesson.level)
     if (early) fail(`verb form not learnt yet: "${early}"`)
     if (t.split(/\s+/).length > MAX_WORDS[lesson.level] + LENGTH_SLACK) fail('sentence too long for the level')
   }
+  const offPoint = lessonFault(lesson.item.id, stage.kind, item)
+  if (offPoint) fail(offPoint)
   return item
+}
+
+/** What only one lesson's items can get wrong, where it can be told for certain. */
+function lessonFault(id: string, kind: Stage['kind'], item: ExerciseItem): string | null {
+  if (id === 'a1-demonstratives') {
+    const near = (t: string) => (/\bthere\b/i.test(t) ? false : /\bhere\b/i.test(t) ? true : null)
+    for (const t of correctTexts(kind, item)) {
+      const word = t.match(/\b(this|that|these|those)\b/i)?.[1].toLowerCase()
+      if (!word) return 'no this / that / these / those'
+      if (near(t) === null) return 'near or far is not clear'
+      if (near(t) !== (word === 'this' || word === 'these')) return 'near or far does not fit the word'
+    }
+  }
+  if (id === 'c1-perfect-forms' && kind === 'keyword') {
+    const { answers, first, second } = item as GrammarKeywordExercise
+    if (/\b(if|unless|would)\b/i.test(`${first} ${second} ${answers.join(' ')}`)) return 'a conditional, not a perfect form'
+    if (!answers.every((a) => /^(?:(?:will|had|have|has)\b)/i.test(a) && /\b(have|has|had)\b/i.test(a))) return 'the gap is not a perfect form'
+  }
+  return null
 }
 
 function shapeItem(stage: Stage, raw: Raw, { item: lesson, level }: LessonContext): ExerciseItem {
@@ -266,6 +289,15 @@ function widenGap(second: string, keyword: string, answers: string[]): { second:
   return { second, answers }
 }
 
+/** "has lived" ↔ "has been living": with these verbs and for / since, both are right. */
+function perfectTwin(answer: string): string[] {
+  const m = answer.match(/^((?:will have|have|has|had)(?: not)?) (?:(lived|worked|studied|taught)|been (living|working|studying|teaching))$/i)
+  if (!m) return []
+  const done = ['lived', 'worked', 'studied', 'taught']
+  const going = ['living', 'working', 'studying', 'teaching']
+  return [m[2] ? `${m[1]} been ${going[done.indexOf(m[2].toLowerCase())]}` : `${m[1]} ${done[going.indexOf(m[3].toLowerCase())]}`]
+}
+
 function shapeGap(stage: Stage, raw: Raw, { item: lesson }: LessonContext): GrammarGapExercise {
   const mode = stage.gap ?? 'cue'
   const reported = !!lesson.reported
@@ -286,6 +318,7 @@ function shapeGap(stage: Stage, raw: Raw, { item: lesson }: LessonContext): Gram
     if (finished || cueGivesAnswer(sentence, cue, answers)) fail('the cue is the answer')
     if (answers.some((a) => ignoresCue(cue, a))) fail('the answer does not use the cue')
     if (lesson.category === 'word_formation' && answers.some((a) => isInflection(cue, a))) fail('no new word is built from the cue')
+    if (lesson.id === 'c1-perfect-forms' && /\b(for|since)\b/i.test(sentence)) answers.push(...answers.flatMap(perfectTwin).filter((a) => !answers.includes(a)))
     // A review mixes the futures, and "will" is hardly ever wrong where "going to" is right.
     const futures = lesson.review ? answers.flatMap((a) => a.match(/^(?:am|is|are) (not )?going to (.+)$/i) ? [a.replace(/^(?:am|is|are) (not )?going to /i, (_, not) => `will ${not ?? ''}`)] : []) : []
     return { cue, sentence, answers: [...new Set([...answers, ...futures])] }
@@ -378,8 +411,16 @@ export function parseJson(raw: string): Raw {
   return typeof parsed === 'object' && parsed !== null ? (parsed as Raw) : fail('the reply is not a JSON object')
 }
 
+/** Whether a sentence of the item stands word for word in the prompt: models like to hand its examples back. */
+function copiesPrompt(item: Raw, promptText: string): boolean {
+  const { explain: _explain, ...shown } = item
+  return Object.values(shown)
+    .flat()
+    .some((v) => typeof v === 'string' && v.trim().split(/\s+/).length >= 5 && promptText.includes(v.trim()))
+}
+
 /** The reply's sections with their usable items, in the plan's order, and why the others were dropped. */
-export function parseExercises(raw: string, plan: Plan, lesson: LessonContext): { drafts: SectionDraft[]; dropped: string[] } {
+export function parseExercises(raw: string, plan: Plan, lesson: LessonContext, promptText = ''): { drafts: SectionDraft[]; dropped: string[] } {
   const sections = parseJson(raw).sections
   if (!Array.isArray(sections)) fail('the reply has no sections')
   const dropped: string[] = []
@@ -388,6 +429,7 @@ export function parseExercises(raw: string, plan: Plan, lesson: LessonContext): 
     const items: ExerciseItem[] = []
     for (const [i, entry] of (Array.isArray(section?.items) ? section.items : []).entries()) {
       try {
+        if (copiesPrompt((entry ?? {}) as Raw, promptText)) fail('copied from the prompt\'s examples')
         items.push(buildItem(stage, (entry ?? {}) as Raw, lesson))
       } catch (err) {
         dropped.push(`${s + 1}.${i + 1} ${stage.kind}: ${(err as Error).message}`)

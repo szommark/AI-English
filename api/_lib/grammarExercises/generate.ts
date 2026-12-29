@@ -67,7 +67,7 @@ export async function generateExercises(job: Job): Promise<GrammarExerciseSet | 
       const maxTokens = getModelEntry(writer).provider === 'groq' ? GROQ_WRITE_TOKENS : WRITE_TOKENS
       const result = await withLimit(callModel(writer, prompt.systemPrompt, prompt.messages, { json: true, maxTokens, reasoningEffort: 'medium' }), WRITE_LIMIT_MS)
       await log(job, writer, result.usage)
-      const { drafts, dropped } = parseExercises(result.content, prompt.plan, { item, level })
+      const { drafts, dropped } = parseExercises(result.content, prompt.plan, { item, level }, prompt.systemPrompt)
       if (dropped.length) console.log(`Grammar exercises ${item.id}: dropped by the code checks`, dropped)
       pool.add(await check(job, writer, prompt, drafts, started + LAST_CHECK_MS))
       if (pool.full) break
