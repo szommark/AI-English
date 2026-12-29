@@ -1,9 +1,10 @@
 // Answer handling for Grammar Coach written practice, shared by the browser (checking)
-// and api/_lib/groq.ts (validating a generated set). Pure functions; the only import is data.
+// and api/_lib/grammarExercises (validating a generated set). Pure functions; the only import is data.
 import { IRREGULAR_VERBS } from './tenseEngine/irregulars.js'
 
-/** Items per exercise type in one set. */
+/** Items a section shows; a set is still good with one fewer. */
 export const EXERCISES_PER_TYPE = 5
+export const MIN_EXERCISES_PER_TYPE = 4
 
 /** The gap marker in a form exercise's sentence. */
 export const GAP = '___'
@@ -206,6 +207,16 @@ const FREE_WORDS = new Set(
   ).split(' '),
 )
 
+/**
+ * The answer is only grammar words although the cue gives a content word to use, e.g. "Is"
+ * for "___ bread in this bakery? (bake)". A cue listing options never counts.
+ */
+export function ignoresCue(cue: string, answer: string): boolean {
+  if (cue.includes('/')) return false
+  const words = answerWords(normalizeAnswer(answer))
+  return answerWords(normalizeAnswer(cue)).some((w) => !FREE_WORDS.has(w)) && words.length > 0 && words.every((w) => FREE_WORDS.has(w))
+}
+
 /** Past and participle forms of common irregular verbs → base form ("eaten" → "eat"). */
 const IRREGULAR_BASE: Record<string, string> = Object.fromEntries(
   Object.entries(IRREGULAR_VERBS).flatMap(([base, forms]) => forms.map((f) => [f, base])),
@@ -298,7 +309,8 @@ function keptWording(source: string, cue: string | undefined, answer: string): s
  */
 export function transformAnswers(item: { source: string; cue?: string; answers: string[] }): string[] {
   const withThat = [...item.answers, ...item.answers.flatMap(thatVariants)]
-  const listed = [...withThat, ...withThat.flatMap((a) => placeKeptVariant(item.source, a))]
+  const reported = [...withThat, ...withThat.flatMap((a) => reportedVariants(item.source, a))]
+  const listed = [...reported, ...reported.flatMap((a) => placeKeptVariant(item.source, a))]
   const kept = listed.map((a) => keptWording(item.source, item.cue, a)).filter((a): a is string => a !== null)
   return [...listed, ...kept]
 }
@@ -319,6 +331,34 @@ function placeKeptVariant(source: string, answer: string): string[] {
   if (has('these')) kept = kept.replace(/\bthose\b/gi, 'these')
   if (has('this')) kept = kept.replace(/\bthat\b/gi, (word, offset: number) => (LINKING_THAT.test(kept.slice(0, offset)) ? word : 'this'))
   return kept === answer ? [] : [kept]
+}
+
+const REPORTED_QUESTION = String.raw`(asked|asks|wanted to know|wants to know|wondered|wonders|inquired|enquired)`
+
+/** if ↔ whether: both report a yes / no question. */
+export function whetherVariant(text: string): string | null {
+  const m = text.match(/^(if|whether)$/i) ?? text.match(new RegExp(`\\b${REPORTED_QUESTION}(?:\\s+[\\w']+){0,3}?\\s+(if|whether)\\b(?!\\s+or\\s+not)`, 'i'))
+  if (!m) return null
+  const word = m[m.length - 1]
+  const at = m.index! + m[0].length - word.length
+  return text.slice(0, at) + (word.toLowerCase() === 'if' ? 'whether' : 'if') + text.slice(at + word.length)
+}
+
+/**
+ * Other right ways to report the same words: if ↔ whether, and "She asked…" / "He asked…" for
+ * a speaker the source names ("Emma asked…") — the item never says which of the two it is.
+ */
+function reportedVariants(source: string, answer: string): string[] {
+  if (!quotesDirectSpeech(source)) return []
+  const swapped = whetherVariant(answer)
+  const both = swapped ? [answer, swapped] : [answer]
+  const verb = String.raw`\s+(?=(?:said|says|told|tells|asked|asks|wanted to know|wondered|reminded|warned|advised)\b)`
+  const pronouns = both.flatMap((a) => {
+    const m = a.match(new RegExp(`^([A-Z][a-z]+)${verb}`))
+    if (!m || SUBJECT_PRONOUNS.has(m[1].toLowerCase())) return []
+    return ['She ', 'He '].map((p) => p + a.slice(m[0].length))
+  })
+  return [...both.slice(1), ...pronouns]
 }
 
 const SAY_TELL = String.raw`\b(said|says|told (?:me|you|him|her|us|them))`
@@ -391,4 +431,43 @@ export function joinTiles(tiles: string[], punctuation: string): string {
 export function sameWords(a: string, b: string): boolean {
   const key = (s: string) => normalizeAnswer(s).split(' ').sort().join(' ')
   return key(a) === key(b)
+}
+
+/** Whether filling the gap doubles the word right before it, e.g. "Can you" in "Can ___ swim?". */
+export function doublesBeforeGap(sentence: string, answer: string): boolean {
+  const before = answerWords(normalizeAnswer(sentence.split(GAP)[0]))
+  const fill = answerWords(normalizeAnswer(answer))
+  return fill.length > 0 && before.length > 0 && before[before.length - 1] === fill[0]
+}
+
+/** The words of `part` standing next to each other somewhere in `text` (contractions written out). */
+export function containsWords(text: string, part: string): boolean {
+  const plain = (s: string) => answerWords(normalizeAnswer(s.replace(/[.!?;:"“”()]/g, ' ').replace(/(^|\s)['‘]|['’](?=\s|$)/g, ' ')))
+  const all = plain(text)
+  const words = plain(part)
+  return words.length > 0 && all.some((_, i) => words.every((w, j) => all[i + j] === w))
+}
+
+/** Full-sentence answers to a question, with an opening "Yes," / "No," optional. */
+export function respondAnswers(answers: string[]): string[] {
+  return [...answers, ...answers.map((a) => a.replace(/^(yes|no)\s*,\s*/i, '')).filter((a) => !answers.includes(a))]
+}
+
+/** An error-correction sentence with its mistake replaced by a correction. */
+export function correctedSentence(item: { sentence: string; wrong: string }, answer: string): string {
+  const at = wordIndex(item.sentence, item.wrong)
+  return at < 0 ? item.sentence : item.sentence.slice(0, at) + answer + item.sentence.slice(at + item.wrong.length)
+}
+
+/** Where `words` stands in the sentence as whole words, or -1 when it is missing or there twice. */
+export function wordIndex(sentence: string, words: string): number {
+  const escaped = words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const hits = [...sentence.matchAll(new RegExp(`(?<![\\w'’])${escaped}(?![\\w'’])`, 'g'))]
+  return hits.length === 1 ? hits[0].index : -1
+}
+
+/** A word-box word as it is shown: no sentence capital, which would give its gap away. */
+export function boxWord(sentence: string, answer: string): string {
+  const starts = sentence.split(GAP)[0].trim() === ''
+  return starts && !/^I($|['’\s])/.test(answer) ? answer.charAt(0).toLowerCase() + answer.slice(1) : answer
 }

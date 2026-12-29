@@ -1,0 +1,23 @@
+
+=== a1-prepositions-time-place.r4.reply.json
+  1. choose — Válaszd ki a helyes prepozíciót.
+     My birthday is ___ July.  {*in* / on}  — A hónap előtt az 'in' használatos.
+     The picture hangs ___ the wall.  {*on* / in}  — 'on' a felületre.
+     We meet ___ Friday.  {*on* / at}  — A hét napjain 'on' használunk.
+     She is ___ the kitchen now.  {*in* / at}  — Zárt helyen 'in'.
+     The bus stops ___ the station.  {*at* / in}  — 'at' egy pontos hely.
+     He works ___ the night.  {*at* / in}  — Éjszakára 'at' használunk.
+  2. gap — Írd be a hiányzó prepozíciót.
+     My cat is ___ the box.  → in
+     The keys are ___ the table.  → on
+     School starts ___ Monday.  → on
+     We are ___ home.  → at
+     The party is ___ the evening.  → in
+     She has got a meeting ___ 3 pm.  → at
+  3. respond — Válaszolj a kérdésre a megfelelő prepozícióval.
+     When is your birthday? (May)  → It is in May.
+     Where is the picture? (wall)  → It is on the wall.
+     When does school start? (Monday)  → It starts on Monday.
+     Where are you now? (kitchen)  → I am in the kitchen.
+     When is the meeting? (3 pm)  → It is at 3 pm.
+     Where is your bag? (table)  → It is on the table.

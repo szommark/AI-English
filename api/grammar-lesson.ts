@@ -2,14 +2,19 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getUserFromRequest, supabaseAdmin } from './_lib/supabaseAdmin.js'
 import { resolveTensePolicy } from './_lib/tenseExplorerSettings.js'
 import { handleTenseGameAction, TENSE_GAME_ACTIONS } from './_lib/tenseGame.js'
-import { parseGrammarExercisesJson, parseGrammarLessonJson } from './_lib/groq.js'
-import { buildGrammarExercisesPrompt, buildGrammarLessonPrompt } from './_lib/prompts.js'
+import { parseGrammarLessonJson } from './_lib/groq.js'
+import { buildGrammarLessonPrompt } from './_lib/prompts.js'
+import { EXERCISES_VERSION, generateExercises } from './_lib/grammarExercises/generate.js'
+import { upgradeSet } from './_lib/grammarExercises/parse.js'
 import { backupModel, callModel } from './_lib/modelRouter.js'
-import { logModelUsage, type LlmCallType } from './_lib/usageLog.js'
+import { logModelUsage } from './_lib/usageLog.js'
 import { getModelForFeature } from './_lib/modelSettings.js'
 import type { ModelId } from '../src/lib/models.js'
 import { getGrammarItem, type CefrLevel, type GrammarItem } from '../src/data/grammarCurriculum.js'
-import type { ExplainLanguage, GrammarExerciseSet, GrammarLesson, LessonLanguage } from '../src/lib/types.js'
+import type { ExplainLanguage, GrammarLesson, LessonLanguage } from '../src/lib/types.js'
+
+// Writing a set takes one or two model calls and a check for each (see generateExercises).
+export const config = { maxDuration: 60 }
 
 /** Tries with the chosen model before falling back to the backup model. */
 const GENERATION_ATTEMPTS = 2
@@ -24,79 +29,65 @@ const MAX_OUTPUT_TOKENS = 8000
 const LESSON_LANGUAGES: LessonLanguage[] = ['hu', 'en', 'de']
 
 // ?kind= picks what is generated and cached: the narrated board lesson (default) or the
-// written practice set. Both share the model, the cache key and the fail-silent retry.
-interface ContentKind<T> {
-  table: 'grammar_lessons' | 'grammar_exercises'
-  callType: LlmCallType
-  build: typeof buildGrammarLessonPrompt
-  parse: (raw: string, lang: LessonLanguage, explain: ExplainLanguage, item: GrammarItem) => T
-}
-
+// written practice set. Both share the model setting and the cache key; an exercise set's key
+// also carries the version of the exercise prompt.
 type KindName = 'lesson' | 'exercises'
+type CacheTable = 'grammar_lessons' | 'grammar_exercises'
 
-const KINDS: { lesson: ContentKind<GrammarLesson>; exercises: ContentKind<GrammarExerciseSet> } = {
-  lesson: { table: 'grammar_lessons', callType: 'grammar_lesson', build: buildGrammarLessonPrompt, parse: parseGrammarLessonJson },
-  exercises: {
-    table: 'grammar_exercises',
-    callType: 'grammar_exercises',
-    build: buildGrammarExercisesPrompt,
-    parse: (raw, _lang, _explain, item) => parseGrammarExercisesJson(raw, { reported: !!item.reported }),
-  },
-}
+const TABLES: Record<KindName, CacheTable> = { lesson: 'grammar_lessons', exercises: 'grammar_exercises' }
 
 async function readCached(
-  kind: ContentKind<unknown>,
+  table: CacheTable,
   cefrLevel: string,
   grammarItemId: string,
-  modelId: ModelId,
+  modelKey: string,
   lang: LessonLanguage,
   explain: ExplainLanguage,
 ): Promise<unknown | null> {
   const { data, error } = await supabaseAdmin
-    .from(kind.table)
+    .from(table)
     .select('content')
     .eq('cefr_level', cefrLevel)
     .eq('grammar_item_id', grammarItemId)
-    .eq('model_id', modelId)
+    .eq('model_id', modelKey)
     .eq('lang', lang)
     .eq('explain_lang', explain)
     .maybeSingle()
 
   if (error) {
-    console.error(`Failed to read cached ${kind.table} row`, error)
+    console.error(`Failed to read cached ${table} row`, error)
     return null
   }
   return data?.content ?? null
 }
 
 /** Generates and validates: the chosen model twice, then the backup model; null when all fail. */
-async function generate(
-  kind: ContentKind<unknown>,
+async function generateLesson(
   item: GrammarItem,
   cefrLevel: CefrLevel,
   lang: LessonLanguage,
   explain: ExplainLanguage,
   modelId: ModelId,
   userId: string,
-): Promise<unknown | null> {
+): Promise<GrammarLesson | null> {
   let lastError: unknown = null
   // The backup's content is still cached under the chosen model's key, so the learner gets it next time too.
   const models = [...Array<ModelId>(GENERATION_ATTEMPTS).fill(modelId), backupModel(modelId)]
   for (const attemptModel of models) {
     try {
-      const { systemPrompt, messages } = kind.build(item, cefrLevel, lang, explain)
+      const { systemPrompt, messages } = buildGrammarLessonPrompt(item, cefrLevel, lang, explain)
       const result = await callModel(attemptModel, systemPrompt, messages, { maxTokens: MAX_OUTPUT_TOKENS })
-      const content = kind.parse(result.content, lang, explain, item)
-      await logModelUsage({ userId, scenarioId: item.id, callType: kind.callType, modelId: attemptModel, usage: result.usage })
+      const content = parseGrammarLessonJson(result.content, lang, explain)
+      await logModelUsage({ userId, scenarioId: item.id, callType: 'grammar_lesson', modelId: attemptModel, usage: result.usage })
       return content
     } catch (err) {
       lastError = err
-      console.warn(`Grammar ${kind.table} attempt failed`, { grammarItemId: item.id, modelId: attemptModel, error: String(err).slice(0, 300) })
+      console.warn('Grammar lesson attempt failed', { grammarItemId: item.id, modelId: attemptModel, error: String(err).slice(0, 300) })
     }
   }
   // Fail silently from the learner's perspective (see Grammar Coach brief) — nothing
   // is cached, and the UI just reverts to idle. Only logged here for aggregate visibility.
-  console.error(`Grammar ${kind.table} generation failed after retries`, {
+  console.error('Grammar lesson generation failed after retries', {
     grammarItemId: item.id,
     cefrLevel,
     lang,
@@ -159,7 +150,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(400).json({ error: 'Unknown kind' })
     return
   }
-  const kind: ContentKind<unknown> = KINDS[kindName]
+  const table = TABLES[kindName]
   // The response field matches the kind: { lesson } or { exercises }.
   const field = kindName
   // Content is cached per UI language and explanation language; Hungarian is the base language.
@@ -171,9 +162,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const explain: ExplainLanguage = param('explain') === 'en' ? 'en' : lang
   const modelId: ModelId = await getModelForFeature('grammarCoach')
   const { level, item } = curriculumEntry
+  const modelKey = kindName === 'exercises' ? `${modelId}@${EXERCISES_VERSION}` : modelId
 
   if (req.method === 'GET') {
-    res.status(200).json({ [field]: await readCached(kind, level, item.id, modelId, lang, explain) })
+    res.status(200).json({ [field]: await readCached(table, level, item.id, modelKey, lang, explain) })
     return
   }
 
@@ -182,22 +174,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return
   }
 
-  const cached = await readCached(kind, level, item.id, modelId, lang, explain)
+  const cached = await readCached(table, level, item.id, modelKey, lang, explain)
   if (cached) {
     res.status(200).json({ [field]: cached })
     return
   }
 
-  const content = await generate(kind, item, level, lang, explain, modelId, user.id)
+  const content =
+    kindName === 'exercises'
+      ? await generateExercises({ item, level, lang, explain, modelId, userId: user.id })
+      : await generateLesson(item, level, lang, explain, modelId, user.id)
   if (!content) {
+    // Better the set from before the three-stage sheets, where there is one, than none.
+    const older = kindName === 'exercises' ? upgradeSet(await readCached(table, level, item.id, modelId, lang, explain)) : null
+    if (older) {
+      res.status(200).json({ [field]: older })
+      return
+    }
     res.status(502).json({ error: 'generation_failed' })
     return
   }
 
-  const { error: insertError } = await supabaseAdmin.from(kind.table).insert({
+  const { error: insertError } = await supabaseAdmin.from(table).insert({
     cefr_level: level,
     grammar_item_id: item.id,
-    model_id: modelId,
+    model_id: modelKey,
     lang,
     explain_lang: explain,
     content,
@@ -205,7 +206,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (insertError) {
     // Someone else may have won the race and cached it first — not a failure worth
     // surfacing to the learner, who already has valid content either way.
-    console.error(`Failed to cache ${kind.table} row`, insertError)
+    console.error(`Failed to cache ${table} row`, insertError)
   }
 
   res.status(200).json({ [field]: content })

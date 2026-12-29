@@ -1,0 +1,23 @@
+
+=== a1-question-word-order.r4.reply.json
+  1. choose — Válaszd ki a helyes lehetőséget.
+     ___ you like tea?  {Are / *Do*}  — A 'like' ige előtt a 'do' segédige kell.
+     ___ she have got a dog?  {Does / *Has*}  — 'Have got' kérdésben a 'has' áll előre.
+     ___ is your mother?  {What / *Who*}  — Személyt kérdezőnél a 'who' az első szó.
+     ___ they live in Paris?  {Are / *Do*}  — Igen/nem kérdéshez a 'do' segédige a főige előtt.
+     ___ many books have you got?  {What / *How*}  — Mennyiségi kérdésnél a 'how many' az elején.
+     ___ you can drive?  {Do / *Can*}  — Képesség kérdésnél a 'can' áll a kérdés elején.
+  2. order — Állítsd helyes sorrendbe a szavakat.
+     Do you like tea?
+     Has she got a cat?
+     Where is the book?
+     How many brothers have you got?
+     Can they play football?
+     What time is it?
+  3. respond — Válaszolj a kérdésre.
+     Where is your bag? (table)  → It is on the table.
+     What do you have? (a pen)  → I have got a pen.
+     How many sisters have you got? (two)  → I have got two sisters.
+     Can you swim? (yes)  → Yes, I can swim.
+     Who is your teacher? (Mrs. Lee)  → She is Mrs. Lee.
+     Do you like pizza? (no)  → No, I do not like pizza.

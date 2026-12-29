@@ -192,39 +192,107 @@ export interface GrammarLesson {
   practice: GrammarPracticeLine[]
 }
 
-/** Word order: the sentence's words are shuffled together with one extra word that doesn't belong. */
+/** Match: the learner joins each left part to its right part (shown shuffled). */
+export interface GrammarMatchExercise {
+  left: string
+  right: string
+}
+
+/** Choose: a sentence with one gap and 2–3 options. */
+export interface GrammarChooseExercise {
+  /** Reported speech: the direct speech being reported. */
+  context?: string
+  sentence: string
+  options: string[]
+  /** Index of the right option. */
+  answer: number
+  explain: string
+}
+
+/** Spot: three versions of one sentence, one of them correct. */
+export interface GrammarSpotExercise {
+  context?: string
+  options: string[]
+  answer: number
+  explain: string
+}
+
+/**
+ * What a gap fill gives the learner: a word to change in brackets (cue), a sentence before it
+ * (context), a word box for the section (box), or nothing (open cloze).
+ */
+export type GrammarGapMode = 'cue' | 'context' | 'box' | 'open'
+
+/** One "___" gap. */
+export interface GrammarGapExercise {
+  context?: string
+  cue?: string
+  sentence: string
+  answers: string[]
+}
+
+/** Word order: the sentence's words are shuffled, with one extra word that doesn't belong at B1+. */
 export interface GrammarOrderExercise {
-  /** Reported speech: the direct speech the sentence reports, shown above the tiles. */
-  quote?: string
+  context?: string
   /** The correct sentence, final punctuation included. */
   answer: string
   /** Other correct word orders of the same words, if any. */
   alternatives?: string[]
-  extra: string
+  extra?: string
 }
 
-/** Form: one "___" gap, filled with the right form of the cue shown in brackets. */
-export interface GrammarFormExercise {
-  /** Reported speech: the direct speech the sentence reports, shown above the gap. */
-  quote?: string
-  sentence: string
-  cue: string
-  answers: string[]
-}
-
-/** Transformation: rewrite the source sentence (e.g. active → passive). */
-export interface GrammarTransformExercise {
+/** Rewrite the source sentence (e.g. active → passive). */
+export interface GrammarRewriteExercise {
   source: string
   /** Optional hint shown in brackets, e.g. a word to use or how to start. */
   cue?: string
   answers: string[]
 }
 
-/** Grammar Coach written practice for one grammar point; cached like GrammarLesson. */
+/** Answer the question with a full sentence built from the cue. */
+export interface GrammarRespondExercise {
+  question: string
+  cue: string
+  answers: string[]
+}
+
+/** Key word transformation: complete the second sentence with 2–5 words, the key word included. */
+export interface GrammarKeywordExercise {
+  first: string
+  keyword: string
+  second: string
+  answers: string[]
+}
+
+/** Error correction: one mistake in the sentence. */
+export interface GrammarCorrectExercise {
+  sentence: string
+  /** The wrong words as they stand in the sentence. */
+  wrong: string
+  /** What can stand in their place. */
+  answers: string[]
+  explain: string
+}
+
+export type GrammarExerciseSection =
+  | { kind: 'match'; items: GrammarMatchExercise[] }
+  | { kind: 'choose'; items: GrammarChooseExercise[] }
+  | { kind: 'spot'; items: GrammarSpotExercise[] }
+  /** `extra`: the word box's one word that fits no gap. */
+  | { kind: 'gap'; mode: GrammarGapMode; extra?: string; items: GrammarGapExercise[] }
+  | { kind: 'order'; items: GrammarOrderExercise[] }
+  /** `instruction`: what to do with the sentences, in the explanation language. */
+  | { kind: 'rewrite'; instruction?: string; items: GrammarRewriteExercise[] }
+  | { kind: 'respond'; items: GrammarRespondExercise[] }
+  | { kind: 'keyword'; items: GrammarKeywordExercise[] }
+  | { kind: 'correct'; items: GrammarCorrectExercise[] }
+
+export type GrammarExerciseKind = GrammarExerciseSection['kind']
+
+/**
+ * Grammar Coach written practice for one grammar point: recognise → practise the form → use
+ * it. The app picks the kinds (api/_lib/grammarExercises/plan.ts); cached like GrammarLesson.
+ */
 export interface GrammarExerciseSet {
-  formInstruction: string
-  transformInstruction: string
-  order: GrammarOrderExercise[]
-  form: GrammarFormExercise[]
-  transform: GrammarTransformExercise[]
+  sections: GrammarExerciseSection[]
 }

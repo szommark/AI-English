@@ -1,0 +1,23 @@
+
+=== a2-tense-review-3.reply.json
+  1. choose — Válaszd ki a helyes igealakot.
+     He ___ coffee every Monday.  {*drinks* / is drinking / drank}  — Rendszeres cselekvés, ezért a present simple.
+     She ___ the TV right now.  {watches / *is watching* / watched}  — Most történik, ezért a present continuous.
+     They ___ a new car yesterday.  {buy / are buying / *bought*}  — Múltbeli esemény, ezért a past simple.
+     I ___ visit my aunt tomorrow.  {visit / am visiting / *am going to visit*}  — Jövőbeli terv, ezért a be going to.
+     We ___ to the gym often.  {*go* / are going / went}  — Szokásos cselekvés, ezért a present simple.
+     You ___ your homework at the moment?  {do / *are doing* / did}  — Éppen most zajlik, ezért a present continuous.
+  2. gap — Írd be a hiányzó igealakot.
+     She ___ (watch) a film yesterday. (watch)  → watched
+     We ___ (travel) to Spain next week. (travel)  → are going to travel
+     He ___ (eat) breakfast every day. (eat)  → eats
+     I ___ (read) a novel now. (read)  → am reading
+     They ___ (buy) tickets last month. (buy)  → bought
+     She ___ (call) you later. (call)  → is going to call
+  3. rewrite — Írd át a mondatot a megadott idővel.
+     She is cooking dinner now. (every evening)  → She cooks dinner every evening.
+     They play football on Saturdays. (right now)  → They are playing football right now.
+     I will visit my friend tomorrow. (yesterday)  → I visited my friend yesterday.
+     He works at the bank. (next month)  → He is going to work at the bank next month.
+     We are watching a movie. (every weekend)  → We watch a movie every weekend.
+     She reads books every night. (at the moment)  → She is reading a book at the moment.

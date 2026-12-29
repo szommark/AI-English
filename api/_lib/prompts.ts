@@ -2,7 +2,6 @@ import type { ChatMessage, ExplainLanguage, LessonLanguage } from '../../src/lib
 import type { GrammarItem, ReportedKind } from '../../src/data/grammarCurriculum.js'
 import { DA_EXAMPLE_MAX_WORDS, MAX_TUTOR_ITEMS_PER_SESSION } from '../../src/lib/vocab.js'
 import { buildTaxonomyPromptBlock } from '../../src/data/mistakeTaxonomy.js'
-import { EXERCISES_PER_TYPE } from '../../src/lib/grammarExercises.js'
 
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 
@@ -181,13 +180,10 @@ function englishTagRule(explain: ExplainLanguage): string {
  * Extra instructions for a numbered tense review session: no new grammar, an even revision
  * of every tense met so far — never just a group of them.
  */
-function reviewLine(item: GrammarItem, kind: 'lesson' | 'exercises'): string {
+function reviewLine(item: GrammarItem): string {
   const review = item.review
   if (!review) return ''
-  const task =
-    kind === 'lesson'
-      ? `Teach no new grammar. Cover EVERY tense in this list with equal weight, not just a group of them (e.g. not only the future or past tenses). Instead of building up one point, recap the form and main use of all of them side by side — when there are more than five, group them by time (present, past, future) across the segments so each tense appears on the board — contrast them in example pairs, point out the typical mix-ups, and end with how to choose between them. The practice sentences must use different tenses from the list.`
-      : `Cover EVERY tense in this list, not just a group of them: across the whole sheet (all three sections), use each tense in at least one answer, spread them evenly, and never use the same tense in two items in a row. Each item must make the learner CHOOSE between these tenses, so give each sentence a clear time clue (e.g. now, yesterday, since 2020, tomorrow) so exactly one tense fits.`
+  const task = `Teach no new grammar. Cover EVERY tense in this list with equal weight, not just a group of them (e.g. not only the future or past tenses). Instead of building up one point, recap the form and main use of all of them side by side — when there are more than five, group them by time (present, past, future) across the segments so each tense appears on the board — contrast them in example pairs, point out the typical mix-ups, and end with how to choose between them. The practice sentences must use different tenses from the list.`
   return `\nThis is TENSE REVIEW ${review.number}, a review of all the tenses the learner has studied so far: ${review.tenses.join(', ')}. ${task}\n`
 }
 
@@ -203,7 +199,7 @@ const REPORTED_KIND_NAMES: Record<ReportedKind, string> = { statements: 'STATEME
  * Extra instructions for a reported speech lesson: report only its own kinds, and spread the
  * backshift across every form in its list — a table of one tense teaches very little.
  */
-function reportedLine(item: GrammarItem, kind: 'lesson' | 'exercises'): string {
+function reportedLine(item: GrammarItem): string {
   const focus = item.reported
   if (!focus) return ''
   const others = (['statements', 'questions', 'commands'] as const).filter((k) => !focus.kinds.includes(k))
@@ -211,28 +207,13 @@ function reportedLine(item: GrammarItem, kind: 'lesson' | 'exercises'): string {
   const rules = focus.kinds.map((k) => `- ${REPORTED_KIND_RULES[k]}`).join('\n')
   const forms = focus.forms.length ? focus.forms.join(', ') : ''
 
-  if (kind === 'lesson') {
-    const table = forms
-      ? ` Put the backshift on the board as "comparison-table" widgets with the headers Direct speech / Reported speech and one short example pair per row, covering EVERY one of these direct-speech forms: ${forms}. A table holds at most 5 rows, so spread the forms over ${focus.review ? 'several tables grouped by time (present, past, future, modals)' : 'two tables'}, with other widgets between them. The example sentences and the practice sentences must use different forms from this list.`
-      : ''
-    const review = focus.review
-      ? ' Teach nothing new: recap the whole backshift table, the question word order and the time and place words side by side, contrast typical mistakes in example pairs, and end with a short checklist for reporting any sentence.'
-      : ''
-    return `\nREPORTED SPEECH. ${scope}${table}${review}\n${rules}\n`
-  }
-
-  const spread = forms
-    ? ` Across the whole sheet use EVERY one of these direct-speech forms in at least one item and never the same form in two items in a row: ${forms}. Prefer things said about the moment of speaking (plans, feelings, current situations) so backshift is clearly needed; when the direct speech is in the past simple, "form" and "transform" list the past perfect and the past simple answer as two separate answers, while an "order" item, which has one sentence only, uses the past perfect.`
-    : ' Mix tell and ask, orders and requests, positive and negative (not to) commands, and different listeners (me, us, the children, the waiter).'
-  const mix = focus.kinds.length > 1 ? ` In every section, about half the items report ${focus.kinds.join(' and half report ')}.` : ''
-  return `\nREPORTED SPEECH. ${scope}${spread}${mix}
-${rules}
-Every item shows the exact direct speech it reports, in single quotation marks, with who said it and — whenever a pronoun in the answer depends on it — to whom: "Emily asked me, 'Are you coming to the party?'", "Tom said, 'I am tired.'". The learner can never work out a reported sentence without it.
-"quote" is ONLY that direct-speech sentence, exactly as spoken with its speaker and quotation marks — never the reported or gapped sentence.
-- "order": "quote" is the direct speech; "answer" is its reported version; "extra" is the word a learner who gets the rule wrong would use (the unshifted verb, "did" in a reported question, "said" where told is needed…). The extra must not appear anywhere in "answer", not even inside a longer verb form: for 'I visited Paris.' the answer contains "had visited", so "visited" cannot be the extra — use e.g. "has" or "did".
-- "form": "quote" is the direct speech; "sentence" is the complete reported version, subject and reporting verb included ("Emma said that she ___ a new job the following week."), with ONE gap holding only the changing verb form (cue: its base form, e.g. "be", or "not / eat"), or only if / whether (cue "if / whether"). The direct speech is shown above the gap, so the cue is not displayed — "formInstruction" must therefore never mention brackets or a given word: e.g. "Complete the reported sentences using the direct speech." Never gap a whole clause, the subject, the reporting verb, or a time or place word (here / there, this / that, tomorrow / the next day): whether those change depends on where and when the words are reported, which the item can't show. Pronouns and time words outside the gap are already changed.
-- "transform": "source" is the direct speech with the reporting verb and listener the answer uses ("Mark said, '…'", "The coach told the players, '…'", "Anna asked me, '…'"), so "cue" is always "". Every answer names the speaker exactly as the source does ("Mark said he…", never "He said he…"). Answers with and without "that" are accepted automatically, so list each wording once.
-`
+  const table = forms
+    ? ` Put the backshift on the board as "comparison-table" widgets with the headers Direct speech / Reported speech and one short example pair per row, covering EVERY one of these direct-speech forms: ${forms}. A table holds at most 5 rows, so spread the forms over ${focus.review ? 'several tables grouped by time (present, past, future, modals)' : 'two tables'}, with other widgets between them. The example sentences and the practice sentences must use different forms from this list.`
+    : ''
+  const review = focus.review
+    ? ' Teach nothing new: recap the whole backshift table, the question word order and the time and place words side by side, contrast typical mistakes in example pairs, and end with a short checklist for reporting any sentence.'
+    : ''
+  return `\nREPORTED SPEECH. ${scope}${table}${review}\n${rules}\n`
 }
 
 /**
@@ -264,7 +245,7 @@ ${englishTagRule(explain)}`
   const learnerDescription = lang === 'hu' ? 'a Hungarian learner' : lang === 'de' ? 'a German-speaking learner' : 'a learner'
 
   const systemPrompt = `You are a patient, experienced English grammar teacher recording a narrated board lesson for ${learnerDescription} on the grammar point "${item.title}" (CEFR level ${cefrLevel}). Explain at this level; keep vocabulary and example sentences appropriate to it.
-${hintLine}${reviewLine(item, 'lesson')}${reportedLine(item, 'lesson')}
+${hintLine}${reviewLine(item)}${reportedLine(item)}
 Respond with ONLY valid JSON (no markdown, no code fences) matching EXACTLY this shape:
 {"segments":[{"widget":<widget>,"narration":"..."}],"practice":[{"en":"..."${translationField ? `,"${translationField}":"..."` : ''}}]}
 
@@ -284,55 +265,6 @@ Don't use the same widget type in two consecutive segments. Keep the board text 
 ${languageRule}`
 
   return { systemPrompt, messages: [{ role: 'user', content: `Generate the lesson for "${item.title}" now.` }] }
-}
-
-/**
- * Grammar Coach written practice: word order, form (gap fill) and transformation, five of
- * each. Only the two instructions follow the learner's explanation language, like the
- * lesson; every exercise sentence is English. Parse the reply with
- * parseGrammarExercisesJson (api/_lib/groq.ts).
- */
-export function buildGrammarExercisesPrompt(
-  item: GrammarItem,
-  cefrLevel: CefrLevel,
-  lang: LessonLanguage = 'hu',
-  explain: ExplainLanguage = lang,
-): PromptWithMessages {
-  const instructionLanguage = LANGUAGE_NAMES[explain]
-  const hintLine = item.hint && lang === 'hu' ? `\nHungarian-learner focus: ${item.hint}\n` : ''
-  const learnerDescription = lang === 'hu' ? 'a Hungarian learner' : lang === 'de' ? 'a German-speaking learner' : 'a learner'
-  const quoteField = item.reported ? '"quote":"...",' : ''
-
-  const systemPrompt = `You are an English grammar teacher writing a written exercise sheet for ${learnerDescription} on the grammar point "${item.title}" (CEFR level ${cefrLevel}). Every sentence must practise this exact grammar point, with vocabulary appropriate to the level. No answer may need a related form the title doesn't name (e.g. mine / yours / hers on a "my, your, his…" sheet).
-${hintLine}${reviewLine(item, 'exercises')}${reportedLine(item, 'exercises')}
-Respond with ONLY valid JSON (no markdown, no code fences) matching EXACTLY this shape:
-{"formInstruction":"...","transformInstruction":"...","order":[{${quoteField}"answer":"...","alternatives":["..."],"extra":"..."}],"form":[{${quoteField}"sentence":"...","cue":"...","answers":["..."]}],"transform":[{"source":"...","cue":"...","answers":["..."]}]}
-
-There are three exercise types, exactly ${EXERCISES_PER_TYPE + 1} items each (one is a spare: the app keeps the first ${EXERCISES_PER_TYPE} that follow every rule), ordered from easier to harder:
-
-1. "order" — the learner rebuilds a sentence from its shuffled words plus one extra word that does not belong.
-- "answer": the correct sentence (4 to 12 words) with its final punctuation. It must not start with a name or other proper noun. It is ONE sentence: never two versions joined with "/" (the learner builds it from these exact words).
-- "extra": ONE word that a learner who gets this grammar point wrong might wrongly use (e.g. for the passive: "is" in a past passive sentence, or "by" when there is no agent). It must not appear anywhere in "answer".
-- "alternatives": other word orders of exactly the same words that are also correct (e.g. a moved time adverbial); [] if there are none.
-
-2. "form" — a sentence with ONE gap, written as ___ (three underscores), and a cue the learner turns into the right form.
-- A learner who knows this grammar point must be able to work out the answer from what the item shows alone. The gap holds the form being practised (usually one to four words), never a whole clause or content the item gives no clue to.
-- "sentence": putting any listed answer into the gap must give a correct sentence with no word outside the gap moved, added or removed. A question therefore gaps the auxiliary at the front ("___ you like coffee?", cue "do / does", answer "Do") or the whole auxiliary + subject + verb ("What ___ at the moment?", cue "you / do", answer "are you doing") — never "You ___ coffee?". Words the answer contains stay out of the rest of the sentence: "They ___ happy." with cue "not / be" and answer "were not", never "They ___ not happy."; "He ___ study more." with answer "has to", never "He ___ to study more."
-- "cue": the base form shown in brackets after the gap, e.g. the infinitive of the verb ("build") for tenses and the passive, the adjective ("big") for comparatives, the subject pronoun ("I", "he") for object pronouns and possessives ("She likes ___. (I)" → "me"; "He is reading ___ book. (he)" → "his"), the noun it stands for for subject pronouns ("___ is a doctor. (my sister)" → "She"). If this grammar point has no base form to change (e.g. prepositions, articles, this/that/these/those, auxiliaries, modals, linking words), the cue lists the options instead ("in / on / at", "do / does", "must / mustn't / don't have to"). The cue is never the answer itself — "He is reading ___ book. (his)" or "___ you like tea? (do)" shows the solution; only a verb or adjective may stay unchanged where the sentence needs its base form ("They ___ (play) football every Sunday."). The app adds the brackets, so never write the cue into "sentence" as well.
-- "answers": every correct way to fill the gap, each exactly the words that go in it (never repeat a word from outside the gap, e.g. the subject). Contracted forms are accepted automatically, so write the full form ("was not built", "is cooking"). One answer per entry: never join two with "/".
-- "formInstruction": one short instruction for this section, e.g. "Put the verbs in brackets into the passive."
-
-3. "transform" — the learner rewrites a whole sentence so that it uses the grammar point.
-- "source": the sentence to rewrite, e.g. an active sentence to turn into the passive, a statement to turn into a question, direct speech to report, two sentences to join with a relative pronoun, a "belongs to" sentence to say with a possessive ("The bag belongs to Anna." → "It's her bag." for possessive adjectives, "The bag is hers." for possessive pronouns).
-- Every answer is a natural sentence a native speaker would say, and says each thing once: never stack two forms of the same owner ("My book is mine.", "His house belongs to him.").
-- "cue": optional short hint shown in brackets, e.g. a word to use or how the new sentence starts; "" if none is needed.
-- "answers": the complete correct rewritten sentences — 1 to 3 natural correct variants. Contracted forms are accepted automatically, so don't list a contracted copy of a sentence. One sentence per entry: never join two with "/".
-- Every answer must follow from "source" and "cue" alone: keep the source's words (people, things, time and place expressions such as "at the moment") unless the grammar change itself replaces them, and keep its meaning. A word the answer needs that is in neither (e.g. "now" for a sentence with no time expression) goes in "cue".
-- "transformInstruction": one short instruction for this section, e.g. "Rewrite the sentences in the passive."
-
-Write "formInstruction" and "transformInstruction" in ${instructionLanguage}. Every exercise sentence, cue and answer is in ENGLISH. Keep each answer unambiguous: a learner who knows this grammar point should be able to produce exactly one of the listed answers.`
-
-  return { systemPrompt, messages: [{ role: 'user', content: `Generate the exercise sheet for "${item.title}" now.` }] }
 }
 
 /**

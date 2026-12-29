@@ -1,0 +1,23 @@
+
+=== a1-possessive-adjectives.r3.reply.json
+  1. match — Kapcsolja össze a bal és jobb oldal elemeit.
+     I am a student.  →  My bag is blue.
+     You are a friend.  →  Your cat is black.
+     This is Tom.  →  His pen is red.
+     That is Anna.  →  Her book is green.
+     We are a family.  →  Our house is big.
+     They are teachers.  →  Their desk is clean.
+  2. gap — Írja be a hiányzó szót.
+     [I am a student.] ___ notebook is new.  → My
+     [You are a friend.] ___ bike is fast.  → Your
+     [This is Tom.] ___ hat is tall.  → His
+     [That is Anna.] ___ dress is red.  → Her
+     [We are a family.] ___ garden is small.  → Our
+     [They are teachers.] ___ room is quiet.  → Their
+  3. respond — Válaszoljon a kérdésre teljes mondattal.
+     Is this your bag? (yes)  → Yes, it is my bag.
+     Is that his pen? (yes)  → Yes, it is his pen.
+     Is this her book? (no)  → No, it is not her book.
+     Where is our house? (on the hill)  → Our house is on the hill.
+     Whose cat is black? (Tom)  → His cat is black.
+     Whose bag is blue? (Anna)  → Her bag is blue.

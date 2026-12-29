@@ -1,0 +1,23 @@
+
+=== c1-unreal-conditionals.r3.reply.json
+  1. spot — Válaszd ki a helyes mondatot.
+     *Had I known about the strike, I would have taken the earlier train.*  //  Had I knew about the strike, I would have taken the earlier train.  //  If I had known about the strike, I would have taken the earlier train.  — Az 'Had I known' szerkezetben a múlt befejezett idő (past perfect) kell, nem a 'knew' egyszerű múlt.
+     *Were the manager to approve, we could start the project tomorrow.*  //  Was the manager to approve, we could start the project tomorrow.  //  If the manager were to approve, we could start the project tomorrow.  — A 'were to' szerkezetben a segédige mindig 'were', nem 'was'.
+     *If it weren't for his advice, I would have failed the exam.*  //  If it weren't for his advice, I would fail the exam.  //  If it weren't for his advice, I would have been failing the exam.  — Az 'if it weren't for' után a múltban bekövetkezett eredményhez a 'would have' kell.
+     *Had I been aware of the leak, I would have called a plumber.*  //  Had I be aware of the leak, I would have called a plumber.  //  If I had been aware of the leak, I would have called a plumber.  — A 'Had I been' után a beige (been) alakot használjuk, nem a 'be' alakot.
+     *Were the lights to go out, the audience would panic.*  //  Were the lights to going out, the audience would panic.  //  If the lights were to go out, the audience would panic.  — A 'were to' után infinitív (go), nem gerund (going) áll.
+     *Had I known the password, I could have logged in.*  //  Had I knew the password, I could have logged in.  //  If I had known the password, I could have logged in.  — Az 'Had I known' szerkezetben a múlt befejezett, a főmondatban pedig 'could have' a múlt lehetőség kifejezésére.
+  2. order — Állítsd össze a helyes mondatsorrendet.
+     Had I known the traffic, I would have left earlier.  +extra "if"
+     Were the deadline to be extended, we could finish calmly.  +extra "did"  alts: Were the deadline to be extended, we could calmly finish.
+     If it weren't for the rain, the picnic would have succeeded.  +extra "was"
+     Had I been invited, I would have attended the ceremony.  +extra "do"
+     Were the doors to lock automatically, the building would stay secure.  +extra "is"
+     Had she realized the mistake, she would have apologized immediately.  +extra "does"
+  3. rewrite — Írd át a mondatot a megadott szerkezettel.
+     If I had known about the meeting, I would have prepared a report. ((Had…))  → Had I known about the meeting, I would have prepared a report.
+     If the company were to launch a new product, sales would increase. ((Were…))  → Were the company to launch a new product, sales would increase.
+     If it had not been for the volunteers, the event would have failed. ((If it weren't…))  → If it weren't for the volunteers, the event would have failed.
+     If I had been taller, I could reach the top shelf. ((Had…))  → Had I been taller, I could reach the top shelf.
+     If the lights go out, the audience will panic. ((Were…))  → Were the lights to go out, the audience would panic.
+     If the manager hadn't approved the budget, the project would stop. ((If it weren't…))  → If it weren't for the manager's approval, the project would stop.

@@ -1,0 +1,23 @@
+
+=== a1-subject-pronouns.r4.reply.json
+  1. match — Kapcsolja össze a bal és jobb oszlop elemeit.
+     Tom  →  he
+     my mother  →  she
+     Anna and I  →  we
+     the cat  →  it
+     you  →  you
+     I  →  I
+  2. gap — Írja be a hiányzó névmást.
+     [This is my brother.] ___ is a student.  → He
+     [Here is my mother.] ___ is at home.  → She
+     [We are friends.] ___ are happy.  → We
+     [Look at the dog.] ___ is brown.  → It
+     [I am here.] ___ am ready.  → I
+     [You are late.] ___ are sorry.  → You
+  3. respond — Válaszoljon a kérdésre a megfelelő névmással.
+     Is Anna at home? (yes)  → Yes, she is at home.
+     Are you hungry? (no)  → No, I am not hungry.
+     Is the cat outside? (yes)  → Yes, it is outside.
+     Are we ready? (yes)  → Yes, we are ready.
+     Is it cold? (no)  → No, it is warm.
+     Are they coming? (yes)  → Yes, they are here.

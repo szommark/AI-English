@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "lint": "tsc -b --noEmit",
     "check:grammar": "node scripts/check-grammar-points.ts",
+    "check:exercises": "esbuild scripts/check-grammar-exercises.ts --bundle --platform=node --format=esm --log-level=error --outfile=node_modules/.cache/check-exercises.mjs && node node_modules/.cache/check-exercises.mjs",
     "check:tenses": "node scripts/check-tense-engine.ts",
     "check:tense-game": "node scripts/check-tense-game.ts",
     "check:exams": "node scripts/check-exam-papers.ts",
