@@ -4,7 +4,7 @@
 // docs/grammar-exercises-v2/README.md for the research behind the rules.
 import type { CefrLevel, GrammarItem, ReportedKind } from '../../../src/data/grammarCurriculum.js'
 import type { ChatMessage, ExplainLanguage, LessonLanguage } from '../../../src/lib/types.js'
-import { allowedVerbForms, atLeast, knownGrammar, MAX_WORDS, OPTIONS, planFor, VOCAB, type Plan, type Stage } from './plan.js'
+import { allowedVerbForms, atLeast, beforePossessives, knownGrammar, MAX_WORDS, OPTIONS, planFor, VOCAB, type Plan, type Stage } from './plan.js'
 
 /** Items asked for per section; the app keeps EXERCISES_PER_TYPE, so faulty ones can be dropped. */
 const ITEMS = 7
@@ -30,7 +30,8 @@ function traps(item: GrammarItem, level: CefrLevel): string {
   if (allowedVerbForms(item, level)?.some((f) => f.includes('have got'))) out.push('"Have got" questions and negatives move have / has itself: "Have you got a cat?", "She hasn\'t got a car." — NEVER "Do you have got…?" or "Does she have got…?".')
   if (item.category === 'prepositions' || item.id === 'a1-prepositions-time-place') out.push('Several places take more than one preposition ("in / at the park", "in / at school", "on / at the weekend"): only use places and times where exactly one is right, or list every correct one.')
   if (item.review && atLeast(level, 'A2')) out.push('A future sentence often takes several forms: list every correct one in "answers" ("are going to travel", "will travel", "are travelling"), and never use one of them as a wrong option.')
-  if (!atLeast(level, 'B1')) out.push('In "context", never use the answer word itself: "This is my brother." → "___ is a teacher." (He) — not "He is my brother."')
+  if (!atLeast(level, 'B1')) out.push('In "context", never use the answer word itself: "This is Peter." → "___ is a teacher." (He) — not "He is Peter."')
+  if (beforePossessives(item, level)) out.push('The learner does not know possessives yet: my, your, his, her, its, our and their (and Tom\'s) appear NOWHERE on the sheet, even where the examples below have them. Write "the bag", "Anna", "a book" instead.')
   if (item.category === 'question_formation' || /question/.test(item.id)) out.push('After a gapped question starter the rest keeps question order: "___ she got a cat?" (Has), "___ they at school?" (Are) — NEVER "___ she has got a cat?" or "___ they are at school?". When the gap is a question word, add the reply so only one fits: "___ does she work? – At a bank." (Where).')
   return out.length ? '\n- TRAPS: ' + out.join(' ') : ''
 }

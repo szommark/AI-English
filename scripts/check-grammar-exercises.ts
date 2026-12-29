@@ -70,6 +70,17 @@ const cases: [string, Stage, Record<string, unknown>, boolean, string][] = [
   ['a1-prepositions-time-place', S('respond'), { question: 'Where is it?', cue: 'the wall', answers: ['The picture is near the wall.'] }, false, 'answer needs a hidden word'],
   ['a1-question-word-order', S('choose'), { sentence: '___ she has got a cat?', options: ['Has', 'Does'], explain: 'x' }, false, 'statement order after the gap'],
   ['a1-question-word-order', S('choose'), { sentence: '___ she got a cat?', options: ['Has', 'Does'], explain: 'x' }, true, 'question order after the gap'],
+  ['a1-demonstratives', S('choose'), { sentence: '___ is a car.', options: ['That', 'This'], explain: 'x' }, false, 'this / that: near or far unclear'],
+  ['a1-demonstratives', S('choose'), { sentence: '___ car over there is blue.', options: ['That', 'This'], explain: 'x' }, true, 'that ... over there'],
+  ['a1-demonstratives', S('gap', { gap: 'open' }), { sentence: '___ apples here are green.', answers: ['Those'] }, false, 'those ... here'],
+  ['a1-demonstratives', S('rewrite'), { source: 'This is a pen here.', cue: 'three', answers: ['These are three pens here.'] }, true, 'this to these'],
+  ['a1-demonstratives', S('gap', { gap: 'open' }), { sentence: '___ is my pen here.', answers: ['This'] }, false, 'my before possessives'],
+  ['a1-subject-pronouns', S('match'), { left: 'my sister', right: 'she' }, false, 'my before possessives (match)'],
+  ['a1-plural-nouns', S('match'), { left: 'my book', right: 'my two books' }, true, 'my after possessives'],
+  ['c1-perfect-forms', S('choose'), { sentence: 'She ___ the assignment already.', options: ['has already finished', 'had already finished'], explain: 'x' }, false, 'already twice'],
+  ['c1-perfect-forms', S('keyword'), { first: "I didn't know about it, so I didn't call.", keyword: 'HAD', second: '___ about it, I would have called.', answers: ['Had I known'] }, false, 'conditional in perfect forms'],
+  ['c1-perfect-forms', S('keyword'), { first: 'She will finish it before noon.', keyword: 'BY', second: '___ noon comes, she will have finished it.', answers: ['By the time'] }, false, 'gap without a perfect form'],
+  ['c1-perfect-forms', S('keyword'), { first: 'The train left before we got there.', keyword: 'ALREADY', second: 'The train ___ when we got there.', answers: ['had already left'] }, true, 'perfect form in the gap'],
   ['c1-unreal-conditionals', S('spot'), { options: ["If it weren't for you, I would fail.", "If it wasn't for you, I would fail.", 'If it not for you, I would fail.'], explain: 'x' }, false, "wasn't is right too after if"],
   ['b2-tense-review-10', S('correct'), { sentence: 'She was being studying English for two years.', wrong: 'being', answers: ['had been'], explain: 'x' }, false, 'correction leaves half the mistake'],
   ['b1-articles', S('correct'), { sentence: 'My sister bought the car yesterday.', wrong: 'the', answers: ['a'], explain: 'x' }, false, 'a and the both possible'],
@@ -126,7 +137,12 @@ ok(short.toSet() === null, 'a section with two items is not a set')
 short.add(drafts)
 ok(short.toSet() !== null, 'a second attempt fills the gap')
 
+ok(parseExercises(reply, plan, passive, 'e.g. "They built the museum." is nice').drafts[2].items.length === 6, 'short sentences may match the prompt')
+ok(parseExercises(reply, plan, passive, 'The museum ___ every day.').drafts[1].items.length === 5, 'an example copied from the prompt is dropped')
+
 // 4. Answers and old sets
+const lived = buildItem(S('gap', { gap: 'cue' }), { sentence: 'I ___ in London since I was a child.', cue: 'live', answers: ['have lived'] }, getGrammarItem('c1-perfect-forms')!)
+ok('answers' in lived && lived.answers.includes('have been living'), 'have lived / have been living')
 const future = buildItem(S('gap', { gap: 'cue' }), { sentence: 'I ___ to Japan next spring.', cue: 'travel', answers: ['am going to travel'] }, getGrammarItem('b2-tense-review-10')!)
 ok('answers' in future && future.answers.includes('will travel'), 'tense review: will is accepted for going to')
 ok(matchesAnswer('I am ready.', respondAnswers(['Yes, I am ready.'])), 'respond: "Yes," is optional')
