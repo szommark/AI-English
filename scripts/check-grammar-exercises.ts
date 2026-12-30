@@ -5,7 +5,9 @@ import { grammarCurriculum, getGrammarItem } from '../src/data/grammarCurriculum
 import { matchesAnswer, matchesGap, respondAnswers, transformAnswers, correctedSentence, boxWord } from '../src/lib/grammarExercises.js'
 import { atLeast, planFor, type Stage } from '../api/_lib/grammarExercises/plan.js'
 import { buildCheckPrompt, buildExercisesPrompt } from '../api/_lib/grammarExercises/prompt.js'
-import { curatedSet, DEMONSTRATIVE_SCENES, DEMONSTRATIVE_WORDS } from '../api/_lib/grammarExercises/curated.js'
+import { curatedLesson } from '../api/_lib/curatedLessons.js'
+import { narrationPieces } from '../src/lib/narration.js'
+import { curatedSet, DEMONSTRATIVE_SCENES, DEMONSTRATIVE_TIME_SCENES, DEMONSTRATIVE_WORDS } from '../api/_lib/grammarExercises/curated.js'
 import { applyCheck, buildItem, ExercisePool, parseExercises, sheetForCheck, upgradeSet, type SectionDraft } from '../api/_lib/grammarExercises/parse.js'
 
 let failures = 0
@@ -175,6 +177,29 @@ for (let round = 0; round < 50; round++) {
   const picked = curatedSet('a1-demonstratives', 'hu')!
   const right = picked.sections.map((s) => (s.kind === 'choose' ? s.items.map((i) => i.options[i.answer]) : s.kind === 'gap' ? s.items.map((i) => i.answers[0]) : []))
   ok(right.every((r) => r.length === 5 && new Set(r).size === 4), 'five items a section, all four words used')
+  const contexts = picked.sections.flatMap((s) => ('items' in s ? s.items.map((i) => ('context' in i ? i.context : undefined)) : []))
+  ok(contexts.filter((c) => DEMONSTRATIVE_TIME_SCENES.some((t) => t.context === c)).length === 1, 'one item of the fifteen is about time')
+}
+for (const { word, context, sentence } of DEMONSTRATIVE_TIME_SCENES) {
+  ok(/\bnow\b/.test(context) === (word === 'this') && /\bago\b/.test(context) === (word !== 'this'), `${context}: now or long ago fits ${word}`)
+  ok(/\bwere\b/.test(sentence) === (word === 'those'), `${sentence}: one or more fits ${word}`)
+}
+
+// 6. The hand-written picture lesson, in every pair of languages
+for (const [lang, explain] of [['hu', 'hu'], ['hu', 'en'], ['de', 'de'], ['de', 'en'], ['en', 'en']] as const) {
+  const lesson = curatedLesson('a1-demonstratives', lang, explain)!
+  const name = `picture lesson ${lang}/${explain}`
+  ok(lesson.segments.every((s) => s.widget.type === 'pointing-grid' || s.widget.type === 'pointing-timeline'), `${name}: pictures only`)
+  ok(lesson.practice.every((p) => p.en && (lang === 'en' || p[lang])), `${name}: practice translations`)
+  for (const { widget, narration } of lesson.segments) {
+    ok(!/undefined/.test(narration) && /<en>/.test(narration) === (explain !== 'en'), `${name}: English parts are tagged`)
+    const said = narrationPieces(narration, explain === 'en').map((p) => p.text).join(' ')
+    const shown = widget.type === 'pointing-timeline' ? [widget] : widget.type === 'pointing-grid' ? (widget.active === undefined ? widget.cells : [widget.cells[widget.active]]) : []
+    for (const { tokens } of shown) {
+      const sentence = tokens.map((t) => t.text).join(' ').replace(' .', '.')
+      ok(said.includes(sentence), `${name}: "${sentence}" is on the board and is said`)
+    }
+  }
 }
 
 console.log([...kinds].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${String(n).padStart(3)}  ${k}`).join('\n'))

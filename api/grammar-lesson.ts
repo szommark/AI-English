@@ -6,6 +6,7 @@ import { parseGrammarLessonJson } from './_lib/groq.js'
 import { buildGrammarLessonPrompt } from './_lib/prompts.js'
 import { EXERCISES_VERSION, generateExercises } from './_lib/grammarExercises/generate.js'
 import { curatedSet } from './_lib/grammarExercises/curated.js'
+import { curatedLesson } from './_lib/curatedLessons.js'
 import { upgradeSet } from './_lib/grammarExercises/parse.js'
 import { backupModel, callModel } from './_lib/modelRouter.js'
 import { logModelUsage } from './_lib/usageLog.js'
@@ -165,8 +166,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { level, item } = curriculumEntry
   const modelKey = kindName === 'exercises' ? `${modelId}@${EXERCISES_VERSION}` : modelId
 
-  // Hand-written lessons need neither a model nor the cache: every request gets a fresh pick.
-  const curated = kindName === 'exercises' ? curatedSet(item.id, explain) : null
+  // Hand-written lessons need neither a model nor the cache: every request for exercises gets
+  // a fresh pick.
+  const curated = kindName === 'exercises' ? curatedSet(item.id, explain) : curatedLesson(item.id, lang, explain)
   if (curated && (req.method === 'GET' || req.method === 'POST')) {
     res.status(200).json({ [field]: curated })
     return

@@ -1,6 +1,8 @@
 import { ChevronRight } from 'lucide-react'
 import type { GrammarWidget } from '../../lib/types'
 import type { BoardThemeClasses } from './boardTheme'
+import BoardTokens from './BoardTokens'
+import { PointingGrid, PointingTimeline } from './PointingPictures'
 
 type WidgetProps<T extends GrammarWidget['type']> = { widget: Extract<GrammarWidget, { type: T }>; theme: BoardThemeClasses }
 
@@ -21,14 +23,7 @@ function RuleBox({ widget, theme }: WidgetProps<'rule-box'>) {
 function ExampleSentence({ widget, theme }: WidgetProps<'example-sentence'>) {
   return (
     <p lang="en" className={`w-full max-w-3xl text-center text-2xl sm:text-4xl leading-relaxed ${theme.chalk}`}>
-      {widget.tokens.map((token, i) => (
-        <span key={i}>
-          {i > 0 && !/^[.,!?;:]/.test(token.text) ? ' ' : ''}
-          <span className={token.highlighted ? `${theme.accent} font-semibold underline decoration-2 underline-offset-[6px]` : undefined}>
-            {token.text}
-          </span>
-        </span>
-      ))}
+      <BoardTokens tokens={widget.tokens} theme={theme} />
     </p>
   )
 }
@@ -108,6 +103,10 @@ export default function GrammarWidgetView({ widget, theme }: { widget: GrammarWi
       return <SentenceStructureDiagram widget={widget} theme={theme} />
     case 'bullet-list':
       return <BulletList widget={widget} theme={theme} />
+    case 'pointing-grid':
+      return <PointingGrid widget={widget} theme={theme} />
+    case 'pointing-timeline':
+      return <PointingTimeline widget={widget} theme={theme} />
     default:
       return null
   }

@@ -155,12 +155,41 @@ export interface BulletListWidget {
   items: string[]
 }
 
+export type PointingObject = 'apple' | 'book' | 'star' | 'cookie' | 'balloon'
+
+/** One picture: an open hand with a big thing (near) or a pointing hand and a small one (far). */
+export interface PointingCell {
+  object: PointingObject
+  far: boolean
+  many: boolean
+  tokens: ExampleSentenceWidget['tokens']
+}
+
+/** Hand-written lessons only: four pictures in a grid, with a sentence under each. */
+export interface PointingGridWidget {
+  type: 'pointing-grid'
+  cells: PointingCell[]
+  /** Pictures up to this one are on the board and this one stands out; left out, all are shown. */
+  active?: number
+}
+
+/** Hand-written lessons only: a hand points at this year, or moves back 20 years, on a timeline. */
+export interface PointingTimelineWidget {
+  type: 'pointing-timeline'
+  at: 'now' | 'past'
+  /** Small tag above the timeline, e.g. "Advanced", in the explanation language. */
+  tag: string
+  tokens: ExampleSentenceWidget['tokens']
+}
+
 export type GrammarWidget =
   | RuleBoxWidget
   | ExampleSentenceWidget
   | ComparisonTableWidget
   | SentenceStructureDiagramWidget
   | BulletListWidget
+  | PointingGridWidget
+  | PointingTimelineWidget
 
 export interface GrammarSegment {
   widget: GrammarWidget
