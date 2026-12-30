@@ -1,8 +1,9 @@
 # Grammar Coach lesson blueprint
 
-Version 1, 2026-12-30. How to make a board lesson that shows the meaning instead of explaining rules.
+Version 2, 2026-12-30. How to make a board lesson that shows the meaning instead of explaining rules.
 
-- **Sample lesson:** "This, that, these, those" (`a1-demonstratives`), in `api/_lib/curatedLessons.ts`.
+- **Sample lessons:** "This, that, these, those" (`a1-demonstratives`) and "Singular and plural nouns" (`a1-plural-nouns`), in `api/_lib/curatedLessons.ts`.
+- **Who it is for:** adults of 35 and over, also at A1. [teacher]
 - **Prompt to use with this:** [PROMPT.md](PROMPT.md). **What we learned and changed:** [LOG.md](LOG.md).
 - **Written practice** has its own guide: [../grammar-exercises-v2/README.md](../grammar-exercises-v2/README.md).
 
@@ -27,7 +28,7 @@ If question 1 has two unrelated answers, it is two lessons, or one lesson and an
 |---|---|---|---|
 | **Build** | 2–4 | One picture and one short sentence at a time. Earlier pictures stay, the new one stands out. | The apple grid fills up |
 | **Again, with other things** | 1 | Same picture language, new objects, everything on the board at once. | Book, star, cookies, balloons |
-| **Advanced** (if there is one) | 1–2 | The same idea in a new place, with a small "Haladó" tag. | The hand goes back on the timeline |
+| **Advanced** (if there is one) | 1–2 | The same idea in a new place, with a small "Haladó" tag. If it is a general rule, show it with several examples, not one. [teacher] | The hand goes back on the timeline |
 
 Five to seven steps in all. Then four speaking sentences and 15 written items, of which **one** is about the advanced part.
 
@@ -48,7 +49,7 @@ Five to seven steps in all. Then four speaking sentences and 15 written items, o
 | Meaning | Picture | Lessons it could serve | Status |
 |---|---|---|---|
 | Near / far | Open hand + big thing / pointing hand + small thing | this–those, here / there, come / go | built |
-| One / more | One thing / three things | plurals, is / are, there is / are | built |
+| One / more | One thing, then more arrive while the word gets its ending | plurals, is / are, there is / are | built |
 | Now / the past | Timeline, bracket with a label, hand that moves | past simple, was / were, ago | built |
 | Finished / touching now | Timeline with a closed dot / a line that reaches now | past simple and present perfect, for / since | [idea] |
 | Happening now / a habit | One lit scene / the same scene on several calendar days | present simple and continuous | [idea] |
@@ -68,7 +69,7 @@ For grammar about **form or word order** (question order, inversion, word format
 
 - Two to four short sentences a step. One picture, one idea.
 - Say the situation first, then the sentence: *"Közel van, és csak egy van. Ilyenkor azt mondjuk: This is an apple."*
-- **Never say what the board is made of** (rows, columns, tables) or name grammar (determiner, singular, auxiliary). Say near, far, one, more. From B1 a term may be named once, after the meaning is clear.
+- **Never say what the board is made of** (rows, columns, tables) or name grammar (determiner, singular, auxiliary). Say near, far, one, more. A few useful terms are fine when they save words, such as plural (többes szám) or irregular (rendhagyó): one or two a lesson, never as the explanation itself. [teacher]
 - Every English sentence on the active picture is also said, word for word.
 - When a sentence is beyond the level, give its meaning in the learner's language straight after.
 - In Hungarian and German wrap all English in `<en>…</en>`, never put a Hungarian ending on an English word, and don't respell pronunciation. Without the tags the Hungarian voice reads the English.
@@ -76,7 +77,9 @@ For grammar about **form or word order** (question order, inversion, word format
 
 ## 6. Example sentences and exercises
 
-- Things you can see, short sentences, words of the level. Funny and concrete beats correct and dull: "Is this soup a joke?" [teacher: generated sentences were "terribly boring"]
+- Things you can see, short sentences, words of the level.
+- **From an adult's life:** keys, emails from the boss, bills, meetings, travel, reading glasses, grown-up family. No balloons, ducks or toys. [teacher]
+- Humour yes, but adult humour: "Five shirts are in this suitcase, and it is only a weekend!" Concrete beats correct and dull. [teacher: generated sentences were "terribly boring"]
 - Only grammar the learner has met. The advanced part and the teacher's own sentences may go beyond it.
 - Exactly one right answer. For pairs like this / that the context must settle it (*here*, *over there*, *20 years ago*). Watch for sentences where both fit: "___ was a very good year" on 31 December takes *this* or *that*.
 - The reason after an answer uses the lesson's words: near, far, one, more.
@@ -98,7 +101,8 @@ Hand-written lessons skip the model and the cache: no migration, no waiting, and
 ## 8. Ready?
 
 - [ ] The idea is clear with the sound off.
-- [ ] No grammar terms or board words on the board or in the narration (A1–A2).
+- [ ] No board words, and at most one or two useful grammar terms (A1–A2).
+- [ ] Every object and sentence would suit a 45-year-old.
 - [ ] Only the taught difference changes between two pictures.
 - [ ] Every sentence on the active picture is said.
 - [ ] No mistake, single example or structure step.

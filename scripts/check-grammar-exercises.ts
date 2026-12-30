@@ -7,7 +7,7 @@ import { atLeast, planFor, type Stage } from '../api/_lib/grammarExercises/plan.
 import { buildCheckPrompt, buildExercisesPrompt } from '../api/_lib/grammarExercises/prompt.js'
 import { curatedLesson } from '../api/_lib/curatedLessons.js'
 import { narrationPieces } from '../src/lib/narration.js'
-import { curatedSet, DEMONSTRATIVE_SCENES, DEMONSTRATIVE_TIME_SCENES, DEMONSTRATIVE_WORDS } from '../api/_lib/grammarExercises/curated.js'
+import { curatedSet, DEMONSTRATIVE_SCENES, DEMONSTRATIVE_TIME_SCENES, DEMONSTRATIVE_WORDS, PLURAL_PAIRS } from '../api/_lib/grammarExercises/curated.js'
 import { applyCheck, buildItem, ExercisePool, parseExercises, sheetForCheck, upgradeSet, type SectionDraft } from '../api/_lib/grammarExercises/parse.js'
 
 let failures = 0
@@ -185,7 +185,53 @@ for (const { word, context, sentence } of DEMONSTRATIVE_TIME_SCENES) {
   ok(/\bwere\b/.test(sentence) === (word === 'those'), `${sentence}: one or more fits ${word}`)
 }
 
-// 6. The hand-written picture lesson, in every pair of languages
+// Singular and plural nouns
+const plurals = getGrammarItem('a1-plural-nouns')!
+for (const explain of ['hu', 'en', 'de'] as const) {
+  const set = curatedSet('a1-plural-nouns', explain)!
+  ok(set.sections.length === 3 && set.sections.every((s) => 'items' in s && s.items.length === 5), `plural nouns ${explain}: three tasks of five`)
+  for (const section of set.sections) {
+    if (section.kind !== 'choose' && section.kind !== 'gap') continue
+    for (const item of section.items) {
+      try {
+        buildItem(section.kind === 'choose' ? S('choose') : S('gap', { gap: section.mode }), 'options' in item ? { ...item, answer: item.options[item.answer] } : { ...item }, plurals)
+      } catch (err) {
+        ok(false, `${item.sentence}: ${(err as Error).message}`)
+      }
+    }
+    if (section.kind === 'choose') ok(section.items.every((i) => i.explain?.endsWith(`${i.options[i.answer]}.`)), `plural nouns ${explain}: the reason ends with the answer`)
+  }
+}
+
+for (const { sentence, options, answer, explain } of PLURAL_PAIRS) {
+  try {
+    buildItem(S('choose'), { sentence, options, answer: options[answer], explain: explain.en }, plurals)
+  } catch (err) {
+    ok(false, `${sentence}: ${(err as Error).message}`)
+  }
+  ok(Object.values(explain).every((e) => e.endsWith(`${options[answer]}.`)), `${sentence}: every reason ends with the answer`)
+}
+for (let round = 0; round < 50; round++) {
+  const [first] = curatedSet('a1-plural-nouns', 'hu')!.sections
+  ok(first.kind === 'choose' && first.items.length === 5 && first.items.filter((i) => PLURAL_PAIRS.some((p) => p.sentence === i.sentence)).length === 1, 'plural nouns: one item about pairs')
+}
+
+// 6. The hand-written picture lessons, in every pair of languages
+for (const [lang, explain] of [['hu', 'hu'], ['hu', 'en'], ['de', 'de'], ['de', 'en'], ['en', 'en']] as const) {
+  const lesson = curatedLesson('a1-plural-nouns', lang, explain)!
+  const name = `plural nouns ${lang}/${explain}`
+  ok(lesson.practice.length === 4 && lesson.practice.every((p) => p.en && (lang === 'en' || p[lang])), `${name}: practice translations`)
+  for (const { widget, narration } of lesson.segments) {
+    ok(widget.type === 'counted-pictures', `${name}: pictures only`)
+    ok(/<en>/.test(narration) === (explain !== 'en'), `${name}: English parts are tagged`)
+    if (widget.type !== 'counted-pictures') continue
+    const said = narrationPieces(narration, explain === 'en').map((p) => p.text).join(' ')
+    for (const { label, single } of widget.cells) {
+      const text = [single, label].flatMap((l) => (l ? [l.map((p) => p.text).join('')] : [])).join(', ')
+      ok(said.includes(text), `${name}: "${text}" is on the board and is said`)
+    }
+  }
+}
 for (const [lang, explain] of [['hu', 'hu'], ['hu', 'en'], ['de', 'de'], ['de', 'en'], ['en', 'en']] as const) {
   const lesson = curatedLesson('a1-demonstratives', lang, explain)!
   const name = `picture lesson ${lang}/${explain}`

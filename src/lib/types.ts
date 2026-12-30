@@ -182,6 +182,25 @@ export interface PointingTimelineWidget {
   tokens: ExampleSentenceWidget['tokens']
 }
 
+export type CountedObject = 'key' | 'ticket' | 'email' | 'book' | 'bill' | 'watch' | 'city' | 'man' | 'woman' | 'child' | 'foot' | 'glasses' | 'shoes' | 'boots' | 'jeans' | 'gloves'
+
+/** Text in pieces, joined as they are; the highlighted piece is what shows "more than one". */
+export type CountedLabel = { text: string; highlighted?: boolean }[]
+
+/** Hand-written lessons only: one or more of a thing with its words, or one next to two of it. */
+export interface CountedPicturesWidget {
+  type: 'counted-pictures'
+  /** Small tag above the pictures, e.g. "Advanced", in the explanation language. */
+  tag?: string
+  cells: {
+    object: CountedObject
+    count: number
+    label: CountedLabel
+    /** Shows one of the thing first, with these words, and an arrow to the others. */
+    single?: CountedLabel
+  }[]
+}
+
 export type GrammarWidget =
   | RuleBoxWidget
   | ExampleSentenceWidget
@@ -190,6 +209,7 @@ export type GrammarWidget =
   | BulletListWidget
   | PointingGridWidget
   | PointingTimelineWidget
+  | CountedPicturesWidget
 
 export interface GrammarSegment {
   widget: GrammarWidget

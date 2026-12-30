@@ -1,6 +1,9 @@
 // Grammar Coach board lessons written by hand, told in pictures instead of rules and tables.
 // No model and no cache: the same lesson for everyone, in the three explanation languages.
 import type {
+  CountedLabel,
+  CountedObject,
+  CountedPicturesWidget,
   ExampleSentenceWidget,
   ExplainLanguage,
   GrammarLesson,
@@ -78,9 +81,101 @@ const DEMONSTRATIVE_PRACTICE = [
   { en: 'Those balloons are far away.', hu: 'Azok a lufik messze vannak.', de: 'Die Luftballons dort sind weit weg.' },
 ]
 
+// Singular and plural nouns: things from an adult's day, first one of them, then more.
+
+/** "Three key*s*." → pieces, the starred one highlighted. */
+const pieces = (text: string): CountedLabel =>
+  text
+    .split('*')
+    .map((part, i) => (i % 2 ? { text: part, highlighted: true } : { text: part }))
+    .filter((part) => part.text)
+
+const counted = (object: CountedObject, count: number, label: string, single?: string): CountedPicturesWidget['cells'][number] => ({
+  object,
+  count,
+  label: pieces(label),
+  ...(single ? { single: pieces(single) } : {}),
+})
+
+const PLURAL_CELLS: CountedPicturesWidget['cells'][] = [
+  [counted('key', 1, 'One key')],
+  [counted('key', 3, 'Three key*s*')],
+  [counted('ticket', 2, 'Two ticket*s*'), counted('email', 3, 'Three email*s*'), counted('book', 4, 'Four book*s*'), counted('bill', 5, 'Five bill*s*')],
+  [counted('watch', 2, 'two watch*es*', 'One watch'), counted('city', 2, 'two cit*ies*', 'One city')],
+  [
+    counted('man', 2, 'two *men*', 'One man'),
+    counted('woman', 2, 'two *women*', 'One woman'),
+    counted('child', 2, 'two *children*', 'One child'),
+    counted('foot', 2, 'two *feet*', 'One foot'),
+  ],
+  [counted('glasses', 1, 'These are my reading *glasses*.')],
+  [
+    counted('shoes', 1, 'My *shoes* are new.'),
+    counted('boots', 1, 'My *boots* are warm.'),
+    counted('jeans', 1, 'My *jeans* are blue.'),
+    counted('gloves', 1, 'My *gloves* are red.'),
+  ],
+]
+
+const PLURAL_NARRATION: Record<ExplainLanguage, string[]> = {
+  hu: [
+    'Itt egy kulcs van. Azt mondjuk: <en>One key.</en>',
+    'Most már három kulcs van. Magyarul a szám után a „kulcs” szó nem változik. Angolul többes számba kerül, és kap a végére egy <en>s</en> betűt: <en>Three keys.</en>',
+    'Nézzük más szavakkal is! Két jegy: <en>Two tickets.</en> Három e-mail: <en>Three emails.</en> Négy könyv: <en>Four books.</en> Öt számla: <en>Five bills.</en>',
+    'Néha egy kicsit több változik a szó végén. Egy óra, két óra: <en>One watch, two watches.</en> Egy város, két város: <en>One city, two cities.</en>',
+    'Néhány szónak rendhagyó többes száma van. Ezeket érdemes megjegyezni. Férfi: <en>One man, two men.</en> Nő: <en>One woman, two women.</en> Gyerek: <en>One child, two children.</en> Lábfej: <en>One foot, two feet.</en>',
+    'Ez csak egy olvasószemüveg, de két lencséje van. Angolul ezért mindig többes számban beszélünk róla: <en>These are my reading glasses.</en> Vagyis: ez az olvasószemüvegem.',
+    'Ugyanez igaz sok ruhára és lábbelire: ami párban van, vagy két szára van, az angolul többes szám. Magyarul egyes számot mondunk. Új a cipőm: <en>My shoes are new.</en> Meleg a csizmám: <en>My boots are warm.</en> Kék a farmerom: <en>My jeans are blue.</en> Piros a kesztyűm: <en>My gloves are red.</en>',
+  ],
+  en: [
+    'Here is one key. We say: One key.',
+    'Now there are three keys. We need the plural, so the word gets an s at the end: Three keys.',
+    'Let us look at some other words. Two tickets. Three emails. Four books. Five bills.',
+    'Sometimes the end of the word changes a little more. One watch, two watches. One city, two cities.',
+    'A few words have an irregular plural. It is a good idea to learn these. One man, two men. One woman, two women. One child, two children. One foot, two feet.',
+    'This is only one thing, but it has two lenses. So in English it is always plural: These are my reading glasses.',
+    'It is the same with a lot of clothes and footwear. When something comes in a pair, or has two legs, we use the plural. My shoes are new. My boots are warm. My jeans are blue. My gloves are red.',
+  ],
+  de: [
+    'Hier ist ein Schlüssel. Wir sagen: <en>One key.</en>',
+    'Jetzt sind es drei Schlüssel. Im Plural bekommt das englische Wort am Ende ein <en>s</en>: <en>Three keys.</en>',
+    'Schauen wir uns andere Wörter an! Zwei Tickets: <en>Two tickets.</en> Drei E-Mails: <en>Three emails.</en> Vier Bücher: <en>Four books.</en> Fünf Rechnungen: <en>Five bills.</en>',
+    'Manchmal ändert sich am Ende des Wortes etwas mehr. Eine Uhr, zwei Uhren: <en>One watch, two watches.</en> Eine Stadt, zwei Städte: <en>One city, two cities.</en>',
+    'Einige Wörter haben einen unregelmäßigen Plural. Diese merkt man sich am besten. Mann: <en>One man, two men.</en> Frau: <en>One woman, two women.</en> Kind: <en>One child, two children.</en> Fuß: <en>One foot, two feet.</en>',
+    'Das ist nur eine Lesebrille, aber sie hat zwei Gläser. Im Englischen steht sie deshalb immer im Plural: <en>These are my reading glasses.</en> Das heißt: Das ist meine Lesebrille.',
+    'Genauso ist es bei vielen Kleidungsstücken und Schuhen: Was ein Paar ist oder zwei Beine hat, steht im Englischen im Plural. Meine Schuhe sind neu: <en>My shoes are new.</en> Meine Stiefel sind warm: <en>My boots are warm.</en> Meine Jeans ist blau: <en>My jeans are blue.</en> Meine Handschuhe sind rot: <en>My gloves are red.</en>',
+  ],
+}
+
+const PLURAL_PRACTICE = [
+  { en: 'My keys are in the car.', hu: 'A kulcsaim az autóban vannak.', de: 'Meine Schlüssel sind im Auto.' },
+  { en: 'Three emails are from my boss.', hu: 'Három e-mail a főnökömtől jött.', de: 'Drei E-Mails sind von meinem Chef.' },
+  { en: 'These two cities are beautiful.', hu: 'Ez a két város gyönyörű.', de: 'Diese zwei Städte sind wunderschön.' },
+  { en: 'The children are at home today.', hu: 'A gyerekek ma otthon vannak.', de: 'Die Kinder sind heute zu Hause.' },
+]
+
 /** The hand-written board lesson for a grammar point, or null when its lesson is generated. */
 export function curatedLesson(itemId: string, lang: LessonLanguage, explain: ExplainLanguage): GrammarLesson | null {
-  if (itemId !== 'a1-demonstratives') return null
+  if (itemId === 'a1-demonstratives') return demonstrativesLesson(lang, explain)
+  if (itemId === 'a1-plural-nouns') return pluralNounsLesson(lang, explain)
+  return null
+}
+
+type Practice = { en: string; hu: string; de: string }[]
+const practiceFor = (lines: Practice, lang: LessonLanguage): GrammarLesson['practice'] =>
+  lines.map(({ en, ...glosses }) => (lang === 'en' ? { en } : { en, [lang]: glosses[lang] }))
+
+function pluralNounsLesson(lang: LessonLanguage, explain: ExplainLanguage): GrammarLesson {
+  return {
+    segments: PLURAL_CELLS.map((cells, i) => ({
+      widget: { type: 'counted-pictures', cells, ...(i >= PLURAL_CELLS.length - 2 ? { tag: ADVANCED[explain] } : {}) },
+      narration: PLURAL_NARRATION[explain][i],
+    })),
+    practice: practiceFor(PLURAL_PRACTICE, lang),
+  }
+}
+
+function demonstrativesLesson(lang: LessonLanguage, explain: ExplainLanguage): GrammarLesson {
   const widgets: GrammarSegment['widget'][] = [
     ...APPLES.map((_, active) => ({ type: 'pointing-grid' as const, cells: APPLES, active })),
     { type: 'pointing-grid', cells: MIXED },
@@ -89,6 +184,6 @@ export function curatedLesson(itemId: string, lang: LessonLanguage, explain: Exp
   ]
   return {
     segments: widgets.map((widget, i) => ({ widget, narration: DEMONSTRATIVE_NARRATION[explain][i] })),
-    practice: DEMONSTRATIVE_PRACTICE.map(({ en, ...glosses }) => (lang === 'en' ? { en } : { en, [lang]: glosses[lang] })),
+    practice: practiceFor(DEMONSTRATIVE_PRACTICE, lang),
   }
 }

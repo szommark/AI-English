@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import type { GrammarWidget } from '../../lib/types'
 import type { BoardThemeClasses } from './boardTheme'
 import BoardTokens from './BoardTokens'
+import CountedPictures from './CountedPictures'
 import { PointingGrid, PointingTimeline } from './PointingPictures'
 
 type WidgetProps<T extends GrammarWidget['type']> = { widget: Extract<GrammarWidget, { type: T }>; theme: BoardThemeClasses }
@@ -107,6 +108,8 @@ export default function GrammarWidgetView({ widget, theme }: { widget: GrammarWi
       return <PointingGrid widget={widget} theme={theme} />
     case 'pointing-timeline':
       return <PointingTimeline widget={widget} theme={theme} />
+    case 'counted-pictures':
+      return <CountedPictures widget={widget} theme={theme} />
     default:
       return null
   }

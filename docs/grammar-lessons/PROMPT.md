@@ -1,6 +1,6 @@
 # General prompt for a new picture lesson
 
-Version 1, 2026-12-30. Goes with [BLUEPRINT.md](BLUEPRINT.md).
+Version 2, 2026-12-30. Goes with [BLUEPRINT.md](BLUEPRINT.md).
 
 **How to use it:** copy everything in the box, fill in the first part, and paste it into a Claude session in this project. Work in the three rounds it describes. Outside the project, attach BLUEPRINT.md and LOG.md. This is a prompt for making lessons with you; the app doesn't send it to a model.
 
@@ -11,7 +11,7 @@ lesson that shows what the grammar MEANS, in pictures, with a few simple spoken 
 LESSON
 - Lesson id and title: [e.g. a1-plural-nouns, Singular and plural nouns]
 - Level: [A1–C2]
-- Learner: Hungarian speaker (explanations in Hungarian, English and German)
+- Learner: Hungarian-speaking adult, 35+ (explanations in Hungarian, English and German)
 - What the teacher wants to see (optional): [pictures, sentences, a sketch]
 - Must not appear (optional): [...]
 
@@ -38,8 +38,10 @@ ROUND 1: IDEA AND STORYBOARD (no code)
    existing generator suits the topic better, say so instead of writing items.
 Then check your own draft and correct it before showing it:
 - Sound off: is the idea still clear?
-- Is there any grammar term, or a word such as row, column or table? (A1–A2: none. B1+: a term
-  once, after the meaning.)
+- Is there a word such as row, column or table? Remove it. Grammar terms: one or two useful ones at
+  most (plural, irregular), never as the explanation itself.
+- Would each object and sentence suit a 45-year-old: work, travel, home, family? Replace anything
+  childish.
 - For each item, try every other option. If a second one could be right, rewrite the item.
 - Is there a sentence nobody would say, or a dull one? Replace it.
 - Does any sentence need grammar the learner hasn't met?
@@ -53,8 +55,8 @@ ROUND 2: BUILD (after the teacher's yes)
   English in <en>…</en> in the Hungarian and German ones. Say every sentence on the active
   picture word for word.
 - Add automatic checks for what code can check, and run all the checks.
-- Look at every step on screen, wide and at phone width. Look at each new drawing large: would a
-  child recognise it? Then play it for the teacher.
+- Look at every step on screen, wide and at phone width. Look at each new drawing large: would
+  anyone recognise it at once? Then play it for the teacher.
 - Go through the "Ready?" list in the blueprint and report honestly what wasn't checked.
 
 ROUND 3: IMPROVE (after the teacher's comments)
