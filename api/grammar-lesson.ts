@@ -5,6 +5,7 @@ import { handleTenseGameAction, TENSE_GAME_ACTIONS } from './_lib/tenseGame.js'
 import { parseGrammarLessonJson } from './_lib/groq.js'
 import { buildGrammarLessonPrompt } from './_lib/prompts.js'
 import { EXERCISES_VERSION, generateExercises } from './_lib/grammarExercises/generate.js'
+import { curatedSet } from './_lib/grammarExercises/curated.js'
 import { upgradeSet } from './_lib/grammarExercises/parse.js'
 import { backupModel, callModel } from './_lib/modelRouter.js'
 import { logModelUsage } from './_lib/usageLog.js'
@@ -163,6 +164,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const modelId: ModelId = await getModelForFeature('grammarCoach')
   const { level, item } = curriculumEntry
   const modelKey = kindName === 'exercises' ? `${modelId}@${EXERCISES_VERSION}` : modelId
+
+  // Hand-written lessons need neither a model nor the cache: every request gets a fresh pick.
+  const curated = kindName === 'exercises' ? curatedSet(item.id, explain) : null
+  if (curated && (req.method === 'GET' || req.method === 'POST')) {
+    res.status(200).json({ [field]: curated })
+    return
+  }
 
   if (req.method === 'GET') {
     res.status(200).json({ [field]: await readCached(table, level, item.id, modelKey, lang, explain) })

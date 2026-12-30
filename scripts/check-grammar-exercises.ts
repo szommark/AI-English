@@ -5,6 +5,7 @@ import { grammarCurriculum, getGrammarItem } from '../src/data/grammarCurriculum
 import { matchesAnswer, matchesGap, respondAnswers, transformAnswers, correctedSentence, boxWord } from '../src/lib/grammarExercises.js'
 import { atLeast, planFor, type Stage } from '../api/_lib/grammarExercises/plan.js'
 import { buildCheckPrompt, buildExercisesPrompt } from '../api/_lib/grammarExercises/prompt.js'
+import { curatedSet, DEMONSTRATIVE_SCENES, DEMONSTRATIVE_WORDS } from '../api/_lib/grammarExercises/curated.js'
 import { applyCheck, buildItem, ExercisePool, parseExercises, sheetForCheck, upgradeSet, type SectionDraft } from '../api/_lib/grammarExercises/parse.js'
 
 let failures = 0
@@ -25,6 +26,8 @@ const kinds = new Map<string, number>()
 let longest = 0
 for (const { level, items } of grammarCurriculum) {
   for (const item of items) {
+    // Hand-written lessons are checked in part 5.
+    if (curatedSet(item.id, 'hu')) continue
     const plan = planFor(item, level)
     ok(plan.length === 3, `${item.id}: three sections`)
     ok(new Set(plan.map((s) => s.kind + (s.gap ?? ''))).size === 3, `${item.id}: three different kinds`)
@@ -70,11 +73,6 @@ const cases: [string, Stage, Record<string, unknown>, boolean, string][] = [
   ['a1-prepositions-time-place', S('respond'), { question: 'Where is it?', cue: 'the wall', answers: ['The picture is near the wall.'] }, false, 'answer needs a hidden word'],
   ['a1-question-word-order', S('choose'), { sentence: '___ she has got a cat?', options: ['Has', 'Does'], explain: 'x' }, false, 'statement order after the gap'],
   ['a1-question-word-order', S('choose'), { sentence: '___ she got a cat?', options: ['Has', 'Does'], explain: 'x' }, true, 'question order after the gap'],
-  ['a1-demonstratives', S('choose'), { sentence: '___ is a car.', options: ['That', 'This'], explain: 'x' }, false, 'this / that: near or far unclear'],
-  ['a1-demonstratives', S('choose'), { sentence: '___ car over there is blue.', options: ['That', 'This'], explain: 'x' }, true, 'that ... over there'],
-  ['a1-demonstratives', S('gap', { gap: 'open' }), { sentence: '___ apples here are green.', answers: ['Those'] }, false, 'those ... here'],
-  ['a1-demonstratives', S('rewrite'), { source: 'This is a pen here.', cue: 'three', answers: ['These are three pens here.'] }, true, 'this to these'],
-  ['a1-demonstratives', S('gap', { gap: 'open' }), { sentence: '___ is my pen here.', answers: ['This'] }, false, 'my before possessives'],
   ['a1-subject-pronouns', S('match'), { left: 'my sister', right: 'she' }, false, 'my before possessives (match)'],
   ['a1-plural-nouns', S('match'), { left: 'my book', right: 'my two books' }, true, 'my after possessives'],
   ['c1-perfect-forms', S('choose'), { sentence: 'She ___ the assignment already.', options: ['has already finished', 'had already finished'], explain: 'x' }, false, 'already twice'],
@@ -152,6 +150,30 @@ ok(correctedSentence({ sentence: 'It was wrote here.', wrong: 'wrote' }, 'writte
 ok(boxWord('___ is here.', 'She') === 'she' && boxWord('___ am here.', 'I') === 'I', 'box words lose the sentence capital')
 const old = upgradeSet({ order: [{ answer: 'A b c d.', extra: 'x' }], form: [{ sentence: 'He ___.', cue: 'go', answers: ['goes'] }], transform: [{ source: 'a', answers: ['b'] }], transformInstruction: 'T' })
 ok(old?.sections.map((s) => s.kind).join() === 'order,gap,rewrite', 'an old set opens in the new shape')
+
+// 5. Hand-written lessons: this, that, these, those
+const demonstratives = getGrammarItem('a1-demonstratives')!
+const scenes = Object.values(DEMONSTRATIVE_SCENES).flatMap((s) => DEMONSTRATIVE_WORDS.flatMap((word) => s[word].map(([context, sentence]) => ({ word, context, sentence }))))
+ok(new Set(scenes.map((s) => s.context)).size === 36 && new Set(scenes.map((s) => s.sentence)).size === 36, '36 different scenes')
+for (const { word, context, sentence } of scenes) {
+  const name = `${context} ${sentence}`
+  const near = /\bhere\b/.test(context)
+  const far = /\b(over there|far away)\b/.test(context)
+  ok(near !== far && near === (word === 'this' || word === 'these'), `${name}: near or far fits ${word}`)
+  const verbs = sentence.match(/\b(is|are)\b/gi) ?? []
+  ok(new Set(verbs.map((v) => v.toLowerCase())).size === 1 && (verbs[0].toLowerCase() === 'is') === (word === 'this' || word === 'that'), `${name}: one or more fits ${word}`)
+  ok(!/\b(this|that|these|those|here|there|far)\b/i.test(sentence) && !/\b(this|that|these|those)\b/i.test(context), `${name}: the answer isn't shown`)
+  try {
+    buildItem(S('gap', { gap: 'context' }), { context, sentence, answers: [word] }, demonstratives)
+  } catch (err) {
+    ok(false, `${name}: ${(err as Error).message}`)
+  }
+}
+for (let round = 0; round < 50; round++) {
+  const picked = curatedSet('a1-demonstratives', 'hu')!
+  const right = picked.sections.map((s) => (s.kind === 'choose' ? s.items.map((i) => i.options[i.answer]) : s.kind === 'gap' ? s.items.map((i) => i.answers[0]) : []))
+  ok(right.every((r) => r.length === 5 && new Set(r).size === 4), 'five items a section, all four words used')
+}
 
 console.log([...kinds].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${String(n).padStart(3)}  ${k}`).join('\n'))
 console.log(`Longest prompt: ${longest} characters`)

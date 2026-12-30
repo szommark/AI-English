@@ -278,8 +278,12 @@ export type GrammarExerciseSection =
   | { kind: 'match'; items: GrammarMatchExercise[] }
   | { kind: 'choose'; items: GrammarChooseExercise[] }
   | { kind: 'spot'; items: GrammarSpotExercise[] }
-  /** `extra`: the word box's one word that fits no gap. */
-  | { kind: 'gap'; mode: GrammarGapMode; extra?: string; items: GrammarGapExercise[] }
+  /**
+   * `extra`: the word box's one word that fits no gap. `words`: a closed set of words
+   * instead (this, that, these, those), each of which may be used again: the box, or named in
+   * the instruction where the learner types.
+   */
+  | { kind: 'gap'; mode: GrammarGapMode; extra?: string; words?: string[]; items: GrammarGapExercise[] }
   | { kind: 'order'; items: GrammarOrderExercise[] }
   /** `instruction`: what to do with the sentences, in the explanation language. */
   | { kind: 'rewrite'; instruction?: string; items: GrammarRewriteExercise[] }

@@ -167,15 +167,6 @@ export function buildItem(stage: Stage, raw: Raw, lesson: LessonContext): Exerci
 
 /** What only one lesson's items can get wrong, where it can be told for certain. */
 function lessonFault(id: string, kind: Stage['kind'], item: ExerciseItem): string | null {
-  if (id === 'a1-demonstratives') {
-    const near = (t: string) => (/\bthere\b/i.test(t) ? false : /\bhere\b/i.test(t) ? true : null)
-    for (const t of correctTexts(kind, item)) {
-      const word = t.match(/\b(this|that|these|those)\b/i)?.[1].toLowerCase()
-      if (!word) return 'no this / that / these / those'
-      if (near(t) === null) return 'near or far is not clear'
-      if (near(t) !== (word === 'this' || word === 'these')) return 'near or far does not fit the word'
-    }
-  }
   if (id === 'c1-perfect-forms' && kind === 'keyword') {
     const { answers, first, second } = item as GrammarKeywordExercise
     if (/\b(if|unless|would)\b/i.test(`${first} ${second} ${answers.join(' ')}`)) return 'a conditional, not a perfect form'
