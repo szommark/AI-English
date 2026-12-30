@@ -153,18 +153,20 @@ ok(old?.sections.map((s) => s.kind).join() === 'order,gap,rewrite', 'an old set 
 
 // 5. Hand-written lessons: this, that, these, those
 const demonstratives = getGrammarItem('a1-demonstratives')!
-const scenes = Object.values(DEMONSTRATIVE_SCENES).flatMap((s) => DEMONSTRATIVE_WORDS.flatMap((word) => s[word].map(([context, sentence]) => ({ word, context, sentence }))))
-ok(new Set(scenes.map((s) => s.context)).size === 36 && new Set(scenes.map((s) => s.sentence)).size === 36, '36 different scenes')
-for (const { word, context, sentence } of scenes) {
+// The teacher's own sentences may use grammar from later lessons.
+const laterLesson = getGrammarItem('a2-present-perfect')!
+const scenes = Object.values(DEMONSTRATIVE_SCENES).flatMap((s) => DEMONSTRATIVE_WORDS.flatMap((word) => s[word].map(([context, sentence]) => ({ word, context, sentence, teachers: s === DEMONSTRATIVE_SCENES.trip }))))
+ok(new Set(scenes.map((s) => s.context)).size === 29 && new Set(scenes.map((s) => s.sentence)).size === 29, '29 different scenes')
+for (const { word, context, sentence, teachers } of scenes) {
   const name = `${context} ${sentence}`
-  const near = /\bhere\b/.test(context)
-  const far = /\b(over there|far away)\b/.test(context)
+  const near = /\b(here|with me)\b/i.test(context)
+  const far = /\b(over there|far away|in the sky)\b/.test(context)
   ok(near !== far && near === (word === 'this' || word === 'these'), `${name}: near or far fits ${word}`)
   const verbs = sentence.match(/\b(is|are)\b/gi) ?? []
   ok(new Set(verbs.map((v) => v.toLowerCase())).size === 1 && (verbs[0].toLowerCase() === 'is') === (word === 'this' || word === 'that'), `${name}: one or more fits ${word}`)
   ok(!/\b(this|that|these|those|here|there|far)\b/i.test(sentence) && !/\b(this|that|these|those)\b/i.test(context), `${name}: the answer isn't shown`)
   try {
-    buildItem(S('gap', { gap: 'context' }), { context, sentence, answers: [word] }, demonstratives)
+    buildItem(S('gap', { gap: 'context' }), { context, sentence, answers: [word] }, teachers ? laterLesson : demonstratives)
   } catch (err) {
     ok(false, `${name}: ${(err as Error).message}`)
   }

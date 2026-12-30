@@ -10,8 +10,8 @@ type Demonstrative = (typeof DEMONSTRATIVE_WORDS)[number]
 export type Scenes = Record<Demonstrative, [context: string, sentence: string][]>
 
 /**
- * This, that, these, those. The learner knows only am / is / are and I, you, he… here: no
- * possessives, no other verbs, no me / him / them.
+ * This, that, these, those. In the first two tasks the learner knows only am / is / are and
+ * I, you, he… here: no possessives, no other verbs, no me / him / them.
  */
 export const DEMONSTRATIVE_SCENES: { party: Scenes; zoo: Scenes; trip: Scenes } = {
   party: {
@@ -58,27 +58,15 @@ export const DEMONSTRATIVE_SCENES: { party: Scenes; zoo: Scenes; trip: Scenes } 
       ['Ten penguins are over there in the restaurant.', 'Are ___ penguins the waiters?'],
     ],
   },
+  // The teacher's own sentences, always all five. They go beyond the grammar so far on purpose.
   trip: {
-    this: [
-      ['A robot is here at the hotel door.', 'Hello! Is ___ robot the manager?'],
-      ['The bus is here, but it is full.', 'Oh no! Is ___ the last bus?'],
-      ['The bag is here. It is very, very heavy.', 'Is ___ bag full of stones?'],
-    ],
+    this: [["– I can't find my bag. – Here you are!", 'I think ___ is your bag!']],
     that: [
-      ['The plane is far away, up in the sky.', 'Oh no, ___ is the plane to London!'],
-      ['A small blue planet is far away.', '___ planet is Earth!'],
-      ['A green man is over there at the airport.', 'Is ___ man from Mars?'],
+      ["– There's a plane in the sky.", '– ___ is the plane to London.'],
+      ['There is a very shiny star in the sky.', '___ star is Venus.'],
     ],
-    these: [
-      ['Two tickets to the Moon are here.', 'Are ___ tickets expensive?'],
-      ['The keys are here. They are very big!', 'Are ___ keys for a spaceship?'],
-      ['Three taxis are here, and they are pink.', 'Are ___ taxis for a princess?'],
-    ],
-    those: [
-      ['The green lights are over there in the sky.', 'Are ___ stars or aliens?'],
-      ['The tourists are over there in the fountain.', '___ tourists are very hot today!'],
-      ['Two snowmen are over there on the beach.', '___ snowmen are not very happy.'],
-    ],
+    these: [["I've got two tickets to the Moon with me.", '___ tickets are expensive!']],
+    those: [['There are two snowmen over there in the park.', 'Brr! ___ snowmen are happy, but I am cold!']],
   },
 }
 
@@ -115,7 +103,7 @@ function shuffled<T>(items: readonly T[]): T[] {
 /** Five scenes: one for each word and one more, in random order. */
 function pickScenes(scenes: Scenes): (GrammarGapExercise & { word: Demonstrative; context: string })[] {
   const all = DEMONSTRATIVE_WORDS.map((word) => shuffled(scenes[word]).map(([context, sentence]) => ({ word, context, sentence, answers: [word] })))
-  return shuffled([...all.map(([first]) => first), shuffled(all)[0][1]])
+  return shuffled([...all.map(([first]) => first), shuffled(all.flatMap(([, ...spare]) => spare))[0]])
 }
 
 /** The hand-written set for a lesson, or null when its sets are generated. */
