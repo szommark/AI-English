@@ -3,6 +3,7 @@ import type { GrammarExerciseSection, GrammarExerciseSet } from '../../lib/types
 import { boxWord } from '../../lib/grammarExercises'
 import { useLanguage } from '../../lib/i18n'
 import {
+  BoxExercise,
   ChoiceItem,
   CorrectItem,
   GapItem,
@@ -38,6 +39,8 @@ const GAP_INSTRUCTION = {
 function useSectionText() {
   const { t } = useLanguage()
   return (section: GrammarExerciseSection): { title: string; instruction: string } => {
+    if (section.kind === 'gap' && section.mode === 'box') return { title: t('boxTitle'), instruction: t(section.words ? 'gapWordsInstruction' : 'gapBoxInstruction') }
+    if (section.kind === 'gap' && section.words) return { title: t('writeWordTitle'), instruction: t('gapWriteWordsInstruction', { words: section.words.join(', ') }) }
     if (section.kind === 'gap') return { title: t('formTitle'), instruction: t(GAP_INSTRUCTION[section.mode]) }
     const [title, instruction] = KIND_TEXT[section.kind]
     if (section.kind === 'rewrite' && section.instruction) return { title: t(title), instruction: section.instruction }
@@ -60,18 +63,11 @@ function SectionBlock({ number, title, instruction, children }: { number: number
   )
 }
 
-/** The word box of a gap fill: every item's answer and one extra word, in alphabetical order. */
-function WordBox({ section }: { section: Extract<GrammarExerciseSection, { kind: 'gap' }> }) {
+/** The words of a gap fill's box: a closed set, or every item's answer and one extra word in alphabetical order. */
+function boxWords(section: Extract<GrammarExerciseSection, { kind: 'gap' }>): string[] {
+  if (section.words) return section.words
   const words = [...section.items.map((i) => boxWord(i.sentence, i.answers[0])), ...(section.extra ? [section.extra] : [])]
-  return (
-    <ul className="ml-8 flex flex-wrap gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-white/70 px-3 py-2 text-sm font-medium text-slate-700">
-      {words
-        .sort((a, b) => a.localeCompare(b, 'en'))
-        .map((word) => (
-          <li key={word}>{word}</li>
-        ))}
-    </ul>
-  )
+  return words.sort((x, y) => x.localeCompare(y, 'en'))
 }
 
 /** A section's items, each with its result and its own check. */
@@ -95,12 +91,19 @@ function SectionItems({
     case 'spot':
       return <ol className="space-y-4">{section.items.map((item, i) => <ChoiceItem key={i} item={item} {...props(i)} />)}</ol>
     case 'gap':
-      return (
-        <>
-          {section.mode === 'box' && <WordBox section={section} />}
-          <ol className="space-y-4">{section.items.map((item, i) => <GapItem key={i} item={item} {...props(i)} />)}</ol>
-        </>
-      )
+      if (section.mode === 'box') {
+        return (
+          <BoxExercise
+            items={section.items}
+            words={boxWords(section)}
+            reusable={!!section.words}
+            results={results}
+            onCheck={(all) => all.forEach((correct, i) => onCheck(i, correct))}
+            flagPanel={flagPanel}
+          />
+        )
+      }
+      return <ol className="space-y-4">{section.items.map((item, i) => <GapItem key={i} item={item} {...props(i)} />)}</ol>
     case 'order':
       return <ol className="space-y-4">{section.items.map((item, i) => <OrderItem key={i} item={item} {...props(i)} />)}</ol>
     case 'rewrite':

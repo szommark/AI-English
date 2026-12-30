@@ -48,11 +48,6 @@ const FOCUS: Record<string, Partial<Record<GrammarExerciseKind, string>>> = {
     gap: 'the context names a person or thing ("This is Peter."); the gap is the subject pronoun that stands for it in the next sentence ("___ is a teacher." → He).',
     respond: 'the question asks about a named person or thing ("Is Anna at home? (yes)"); the answer uses the subject pronoun instead of the name ("Yes, she is at home.").',
   },
-  'a1-demonstratives': {
-    choose: 'every sentence says "here" (this / these) or "over there" (that / those), so near or far is clear, and the noun shows one or more ("___ apples here are green." [These | This]; "___ car over there is blue." [That | This]).',
-    gap: 'the gap is this, that, these or those. Every sentence says "here" (this / these) or "over there" (that / those), and the noun shows one or more ("___ chairs over there are old." → Those). Use all four words.',
-    rewrite: 'the source is about ONE thing and says "here" or "over there"; the cue is a number; the learner makes it plural ("This is a pen here. (three)" → "These are three pens here."; "That is a dog over there. (two)" → "Those are two dogs over there."). Only regular plurals with -s.',
-  },
   'a1-possessive-adjectives': {
     match: 'left: a short sentence naming the owner, with no possessive in it ("This is Tom."); right: a sentence about something of theirs that starts with the possessive ("His bag is red."). Each possessive (my, your, his, her, its, our, their) on the right only once.',
     gap: 'the context names the owner with NO possessive in it ("This is Anna."); the gapped sentence is about something of theirs ("___ bag is blue." → Her).',
@@ -121,8 +116,6 @@ function basePlan(item: GrammarItem, level: CefrLevel): Plan {
       // A word box needs five different words; am / is / are or there is / are don't have them.
       return [S('choose'), S('gap', { gap: item.id === 'a1-imperatives' ? 'box' : 'cue' }), S('respond')]
     case 'pronouns_determiners':
-      // Matching or answering can't show near and far, and "It's a dog." answers "What is that?" as well.
-      if (item.id === 'a1-demonstratives') return [S('choose'), S('gap', { gap: 'open' }), S('rewrite')]
       if (!mid) return [S('match'), S('gap', { gap: item.id === 'a2-some-any-compounds' ? 'box' : 'context' }), S('respond')]
       return [S('spot'), S('gap', { gap: 'open' }), S('correct')]
     case 'nouns_quantifiers':

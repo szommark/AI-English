@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type {
   GrammarChooseExercise,
   GrammarCorrectExercise,
@@ -269,6 +269,165 @@ export function GapItem({ number, item, result, onCheck, flagPanel }: ItemProps<
       <Context text={item.context} />
       <GapSentence number={number} before={before} after={after} cue={shownCue} value={value} onChange={setValue} onCheck={check} checked={checked} />
     </ItemShell>
+  )
+}
+
+/** How far a pointer moves before a press on a word counts as dragging it. */
+const DRAG_START_PX = 6
+
+/**
+ * Word box: drag each word into its gap, or tap it to fill the marked gap. Pointer events
+ * rather than HTML drag and drop, which phones don't support. Checked all at once, like a
+ * matching section.
+ */
+export function BoxExercise({
+  items,
+  words,
+  reusable,
+  results,
+  onCheck,
+  flagPanel,
+}: {
+  items: GrammarGapExercise[]
+  words: string[]
+  /** The same word may fill several gaps (this, that, these, those). */
+  reusable: boolean
+  results: ItemResult[]
+  onCheck: (results: boolean[]) => void
+  flagPanel: string
+}) {
+  const { t } = useLanguage()
+  const root = useRef<HTMLDivElement>(null)
+  /** For each gap the index of the word in it. */
+  const [placed, setPlaced] = useState<(number | null)[]>(() => items.map(() => null))
+  const [active, setActive] = useState(0)
+  const [drag, setDrag] = useState<{ word: number; x: number; y: number; over: number | null } | null>(null)
+  const press = useRef<{ word: number; x: number; y: number; moved: boolean } | null>(null)
+  const checked = results.some((r) => r !== null)
+  const full = !placed.includes(null)
+
+  const place = (gap: number, word: number) => {
+    const next = placed.map((w, i) => (i === gap ? word : !reusable && w === word ? null : w))
+    setPlaced(next)
+    const open = next.findIndex((w, i) => w === null && i > gap)
+    setActive(open >= 0 ? open : next.includes(null) ? next.indexOf(null) : gap)
+  }
+
+  const gapAt = (x: number, y: number): number | null => {
+    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-gap]')
+    return el && root.current?.contains(el) ? Number(el.dataset.gap) : null
+  }
+
+  const onMove = (e: PointerEvent) => {
+    const p = press.current
+    if (!p || e.buttons === 0) return
+    if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_START_PX) return
+    p.moved = true
+    setDrag({ word: p.word, x: e.clientX, y: e.clientY, over: gapAt(e.clientX, e.clientY) })
+  }
+
+  const onUp = (e: PointerEvent) => {
+    const p = press.current
+    if (p?.moved) {
+      const gap = gapAt(e.clientX, e.clientY)
+      if (gap !== null) place(gap, p.word)
+    }
+    setDrag(null)
+  }
+
+  return (
+    <div ref={root} className="space-y-4">
+      {!checked && (
+        <ul className="ml-8 flex flex-wrap gap-2 rounded-lg border border-slate-200 bg-white/70 px-3 py-2">
+          {words.map((word, w) => {
+            const used = !reusable && placed.includes(w)
+            return (
+              <li key={word}>
+                <button
+                  disabled={used}
+                  onPointerDown={(e) => {
+                    press.current = { word: w, x: e.clientX, y: e.clientY, moved: false }
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                  }}
+                  onPointerMove={onMove}
+                  onPointerUp={onUp}
+                  onPointerCancel={() => {
+                    press.current = null
+                    setDrag(null)
+                  }}
+                  onClick={(e) => {
+                    // The click that ends a drag has already done its work; a key press (detail 0) never is one.
+                    if (e.detail === 0 || !press.current?.moved) place(active, w)
+                    press.current = null
+                  }}
+                  className={`${optionClass} touch-none select-none border-amber-300 bg-amber-50 font-medium text-amber-900 enabled:cursor-grab enabled:hover:bg-amber-100 disabled:opacity-30`}
+                >
+                  {word}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <ol className="space-y-4">
+        {items.map((item, i) => {
+          const [before, after = ''] = item.sentence.split(GAP)
+          const word = placed[i] === null ? '' : words[placed[i]]
+          const shown = before.trim() === '' ? word.charAt(0).toUpperCase() + word.slice(1) : word
+          return (
+            <ItemShell
+              key={i}
+              number={i + 1}
+              result={results[i]}
+              correctAnswer={item.answers[0]}
+              flag={() =>
+                flagTarget(flagPanel, i + 1, [['Context', item.context], ['Sentence', item.sentence], ['Word box', words.join(' | ')], ['Accepted answers', item.answers.join(' | ')]], word, results[i])
+              }
+            >
+              <Context text={item.context} />
+              <p className="text-sm leading-9 text-slate-700">
+                {before}
+                <button
+                  data-gap={i}
+                  disabled={checked}
+                  aria-label={`${i + 1}. ${shown || t('boxEmptyGap')}`}
+                  onClick={() => {
+                    setActive(i)
+                    setPlaced((p) => p.map((w, k) => (k === i ? null : w)))
+                  }}
+                  className={`mx-1 inline-flex min-h-8 min-w-20 items-center justify-center rounded-lg border px-3 align-middle leading-none transition ${
+                    drag?.over === i
+                      ? 'border-amber-500 bg-amber-100'
+                      : word
+                        ? 'border-slate-300 bg-white font-medium text-slate-900'
+                        : active === i && !checked
+                          ? 'border-dashed border-amber-400 bg-amber-50'
+                          : 'border-dashed border-slate-300 bg-white/60'
+                  }`}
+                >
+                  {shown}
+                </button>
+                {after}
+              </p>
+            </ItemShell>
+          )
+        })}
+      </ol>
+      {!checked && (
+        <div className="pl-8">
+          <CheckButton disabled={!full} onClick={() => onCheck(items.map((item, i) => matchesGap(item.sentence, words[placed[i]!], item.answers)))} />
+        </div>
+      )}
+      {drag && (
+        <span
+          aria-hidden
+          style={{ left: drag.x, top: drag.y }}
+          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 rounded-lg border border-amber-400 bg-amber-100 px-3 py-1.5 text-sm font-medium text-amber-900 shadow-lg"
+        >
+          {words[drag.word]}
+        </span>
+      )}
+    </div>
   )
 }
 
