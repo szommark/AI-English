@@ -135,8 +135,119 @@ function pickScenes(scenes: Scenes): (GrammarGapExercise & { word: Demonstrative
   return shuffled([...all.map(([first]) => first), shuffled(all.flatMap(([, ...spare]) => spare))[0]])
 }
 
+interface PluralChoice {
+  sentence: string
+  options: [one: string, more: string]
+  answer: 0 | 1
+  explain: Record<ExplainLanguage, string>
+}
+
+/** Singular and plural nouns: each choice with its reason. */
+const PLURAL_CHOICES: PluralChoice[] = [
+  {
+    sentence: 'It is Sunday, and three ___ are from my boss!',
+    options: ['email', 'emails'],
+    answer: 1,
+    explain: { hu: 'Három van, ezért többes szám: emails.', en: 'There are three, so it is plural: emails.', de: 'Es sind drei, also Plural: emails.' },
+  },
+  {
+    sentence: 'It is ten at night. One ___ is enough!',
+    options: ['coffee', 'coffees'],
+    answer: 0,
+    explain: { hu: 'Csak egy van: one coffee.', en: 'There is only one: one coffee.', de: 'Es ist nur einer: one coffee.' },
+  },
+  {
+    sentence: 'Oh no, my ___ are in the car!',
+    options: ['key', 'keys'],
+    answer: 1,
+    explain: { hu: 'Az are mutatja, hogy több van: keys.', en: 'The word are shows that there is more than one: keys.', de: 'Das Wort are zeigt, dass es mehrere sind: keys.' },
+  },
+  {
+    sentence: 'The ___ is small, but the view is perfect.',
+    options: ['hotel', 'hotels'],
+    answer: 0,
+    explain: { hu: 'Az is mutatja, hogy csak egy van: hotel.', en: 'The word is shows that there is only one: hotel.', de: 'Das Wort is zeigt, dass es nur eins ist: hotel.' },
+  },
+]
+
+/** The advanced part, things that come in twos: one of these closes the first task. */
+export const PLURAL_PAIRS: PluralChoice[] = [
+  {
+    sentence: 'My favourite ___ are too small after Christmas!',
+    options: ['jean', 'jeans'],
+    answer: 1,
+    explain: {
+      hu: 'A farmernak két szára van, ezért angolul mindig többes szám: jeans.',
+      en: 'They have two legs, so the word is always plural: jeans.',
+      de: 'Eine Jeans hat zwei Beine, deshalb steht das Wort immer im Plural: jeans.',
+    },
+  },
+  {
+    sentence: 'My new ___ are beautiful, but my feet are not happy!',
+    options: ['shoe', 'shoes'],
+    answer: 1,
+    explain: {
+      hu: 'Egy pár cipő két darab, ezért angolul többes szám: shoes.',
+      en: 'A pair is two, so it is plural: shoes.',
+      de: 'Ein Paar sind zwei, also Plural: shoes.',
+    },
+  },
+  {
+    sentence: 'It is cold, and my ___ are at home!',
+    options: ['glove', 'gloves'],
+    answer: 1,
+    explain: {
+      hu: 'Egy pár kesztyű két darab, ezért angolul többes szám: gloves.',
+      en: 'A pair is two, so it is plural: gloves.',
+      de: 'Ein Paar sind zwei, also Plural: gloves.',
+    },
+  },
+  {
+    sentence: 'My reading ___ are on my head!',
+    options: ['glass', 'glasses'],
+    answer: 1,
+    explain: {
+      hu: 'Egy szemüvegnek két lencséje van, ezért angolul mindig többes szám: glasses.',
+      en: 'They have two lenses, so the word is always plural: glasses.',
+      de: 'Eine Brille hat zwei Gläser, deshalb steht das Wort immer im Plural: glasses.',
+    },
+  },
+]
+
+/** Drag: one place for each word. */
+const PLURAL_BOX: GrammarGapExercise[] = [
+  { sentence: 'Vienna and Rome are beautiful ___.', answers: ['cities'] },
+  { sentence: 'My two ___ are gold and very expensive.', answers: ['watches'] },
+  { sentence: 'My two ___ are cold in these wet shoes.', answers: ['feet'] },
+  { sentence: 'Mrs Kiss and Mrs Nagy are very busy ___.', answers: ['women'] },
+  { sentence: 'My son is eight and my daughter is ten. They are ___.', answers: ['children'] },
+]
+
+const PLURAL_CUES: GrammarGapExercise[] = [
+  { sentence: 'Five ___ are in this suitcase, and it is only a weekend!', cue: 'shirt', answers: ['shirts'] },
+  { sentence: 'Two ___ are in my calendar for nine o\'clock. Help!', cue: 'meeting', answers: ['meetings'] },
+  { sentence: 'Two ___ are late, and I am cold.', cue: 'bus', answers: ['buses'] },
+  { sentence: 'Three ___ are at the bar, and one is my husband.', cue: 'man', answers: ['men'] },
+  { sentence: 'One ___ is red, and two are white.', cue: 'bottle', answers: ['bottle'] },
+]
+
+function pluralNounsSet(explain: ExplainLanguage): GrammarExerciseSet {
+  const advanced = shuffled(PLURAL_PAIRS)[0]
+  return {
+    sections: [
+      {
+        kind: 'choose',
+        items: [...shuffled(PLURAL_CHOICES), advanced].map((item) => ({ ...item, explain: item.explain[explain] })),
+      },
+      { kind: 'gap', mode: 'box', items: shuffled(PLURAL_BOX) },
+      { kind: 'gap', mode: 'cue', items: shuffled(PLURAL_CUES) },
+    ],
+  }
+}
+
 /** The hand-written set for a lesson, or null when its sets are generated. */
 export function curatedSet(itemId: string, explain: ExplainLanguage): GrammarExerciseSet | null {
+  if (itemId === 'a1-plural-nouns') return pluralNounsSet(explain)
   if (itemId !== 'a1-demonstratives') return null
   const words = [...DEMONSTRATIVE_WORDS]
   const time = shuffled(DEMONSTRATIVE_TIME_SCENES)[0]

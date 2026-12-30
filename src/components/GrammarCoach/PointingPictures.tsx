@@ -11,7 +11,7 @@ const SKIN_LINE = '#8a5a34'
 const SLEEVE = '#5b9bd5'
 
 /** Things to point at, each drawn in a 24 × 24 box. */
-function Thing({ object }: { object: PointingObject }) {
+export function Thing({ object }: { object: PointingObject }) {
   switch (object) {
     case 'apple':
       return (
