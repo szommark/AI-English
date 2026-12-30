@@ -70,6 +70,35 @@ export const DEMONSTRATIVE_SCENES: { party: Scenes; zoo: Scenes; trip: Scenes } 
   },
 }
 
+/**
+ * The advanced part of the lesson: near and far in time. Only one of the fifteen items is
+ * about it, the last one of the first task, where the options and the reason help.
+ */
+export const DEMONSTRATIVE_TIME_SCENES: { word: Exclude<Demonstrative, 'these'>; context: string; sentence: string }[] = [
+  { word: 'this', context: 'It is December now, and I am very happy.', sentence: '___ is a very good year!' },
+  { word: 'that', context: 'We were in Rome for a week, 20 years ago.', sentence: '___ was a perfect week!' },
+  { word: 'those', context: 'I was at school 20 years ago.', sentence: '___ were the best years of my life!' },
+  { word: 'those', context: 'I was a child 30 years ago.', sentence: '___ were happy years!' },
+]
+
+const TIME_REASONS: Record<ExplainLanguage, Record<Exclude<Demonstrative, 'these'>, string>> = {
+  hu: {
+    this: 'Most van, tehát időben közel, és csak egy évről beszélünk: this.',
+    that: 'Régen volt, tehát időben messze, és csak egy hétről beszélünk: that.',
+    those: 'Régen volt, tehát időben messze, és több évről beszélünk: those.',
+  },
+  en: {
+    this: 'It is now, so it is near in time, and it is only one year: this.',
+    that: 'It was long ago, so it is far in time, and it is only one week: that.',
+    those: 'It was long ago, so it is far in time, and it is more than one year: those.',
+  },
+  de: {
+    this: 'Es ist jetzt, also zeitlich nah, und es ist nur ein Jahr: this.',
+    that: 'Es ist lange her, also zeitlich weit weg, und es ist nur eine Woche: that.',
+    those: 'Es ist lange her, also zeitlich weit weg, und es sind mehrere Jahre: those.',
+  },
+}
+
 const DEMONSTRATIVE_REASONS: Record<ExplainLanguage, Record<Demonstrative, string>> = {
   hu: {
     this: 'Közel van, és csak egy van belőle: this.',
@@ -110,18 +139,30 @@ function pickScenes(scenes: Scenes): (GrammarGapExercise & { word: Demonstrative
 export function curatedSet(itemId: string, explain: ExplainLanguage): GrammarExerciseSet | null {
   if (itemId !== 'a1-demonstratives') return null
   const words = [...DEMONSTRATIVE_WORDS]
+  const time = shuffled(DEMONSTRATIVE_TIME_SCENES)[0]
+  // One scene for each word, then the one about time.
+  const party = shuffled(DEMONSTRATIVE_WORDS.map((word) => ({ word, scene: shuffled(DEMONSTRATIVE_SCENES.party[word])[0] })))
   const gaps = (scenes: Scenes) => pickScenes(scenes).map(({ context, sentence, answers }) => ({ context, sentence, answers }))
   return {
     sections: [
       {
         kind: 'choose',
-        items: pickScenes(DEMONSTRATIVE_SCENES.party).map(({ word, context, sentence }) => ({
-          context,
-          sentence,
-          options: words,
-          answer: words.indexOf(word),
-          explain: DEMONSTRATIVE_REASONS[explain][word],
-        })),
+        items: [
+          ...party.map(({ word, scene: [context, sentence] }) => ({
+            context,
+            sentence,
+            options: words,
+            answer: words.indexOf(word),
+            explain: DEMONSTRATIVE_REASONS[explain][word],
+          })),
+          {
+            context: time.context,
+            sentence: time.sentence,
+            options: words,
+            answer: words.indexOf(time.word),
+            explain: TIME_REASONS[explain][time.word],
+          },
+        ],
       },
       { kind: 'gap', mode: 'box', words, items: gaps(DEMONSTRATIVE_SCENES.zoo) },
       { kind: 'gap', mode: 'context', words, items: gaps(DEMONSTRATIVE_SCENES.trip) },
